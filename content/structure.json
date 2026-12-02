@@ -363,12 +363,12 @@
     {
       "name": "Agentic Coding",
       "slug": "agentic-coding",
-      "description": "Coding with AI agents, following Eden Marco's Agentic Coding with Claude Code: the theory of chapters 1, 2 and 11 (context engineering, Claude Code's basic cycle and deep agents) and a hands-on comparison that builds the same app, HookHub, by vibe coding and with spec-driven design. Chapters 3 and 4 add essential Claude Code commands, MCP, plugins and the DevGuard laboratory.",
+      "description": "Coding with AI agents, following Eden Marco's Agentic Coding with Claude Code: the theory of chapters 1, 2, 3, 4, 8, 9 and 11 (context engineering, Claude Code's basic cycle, essential commands, MCP servers and plugins, output styles, agent skills and deep agents) and a hands-on comparison that builds the same app, HookHub, by vibe coding and with spec-driven design, plus the DevGuard laboratory and notebooks for chapters 8 and 9.",
       "children": [
         {
           "name": "Theory",
           "slug": "theory",
-          "description": "The concepts behind agentic coding, following chapters 1, 2 and 11 of the book: why an agent is much more than a prompt, how Claude Code manages context, the basic cycle of building a project with it, and what makes an agent deep. Chapters 3 and 4 cover essential commands, MCP servers and plugins.",
+          "description": "The concepts behind agentic coding, following chapters 1, 2, 3, 4, 8, 9 and 11 of the book: why an agent is much more than a prompt, how Claude Code manages context, the basic cycle of building a project with it, its essential commands, MCP servers and plugins, how output styles and skills shape and extend it, and what makes an agent deep.",
           "children": [
             {
               "name": "Ch. 1 · Context engineering",
@@ -395,6 +395,18 @@
               "markdown": "agentic-coding/theory/04-mcp-servers-and-plugins.md"
             },
             {
+              "name": "Ch. 8 · Output styles",
+              "slug": "output-styles",
+              "description": "What an output style is and its user and project scopes, how it replaces part of the system prompt, YAML as a response format, a style with an embedded workflow, several instances as a team of agents, and custom status lines.",
+              "markdown": "agentic-coding/theory/08-output-styles.md"
+            },
+            {
+              "name": "Ch. 9 · Understanding agent skills",
+              "slug": "understanding-agent-skills",
+              "description": "Progressive disclosure, installing skills, opinionated workflows with scripts (git-pushing), what drives skill selection, a script that calls claude -p, breaking the structure, context: fork, and skills vs. MCP, subagents and slash commands.",
+              "markdown": "agentic-coding/theory/09-understanding-agent-skills.md"
+            },
+            {
               "name": "Ch. 11 · Understanding deep agents",
               "slug": "understanding-deep-agents",
               "description": "Shallow (ReAct) vs. deep agents, why the innovation is in the harness, and the four pillars of a deep agent: a planning tool, subagents, a filesystem and a strong system prompt, in Claude Code and LangChain Deep Agents.",
@@ -405,7 +417,7 @@
         {
           "name": "Practice",
           "slug": "practice",
-          "description": "The seminar demonstration: HookHub built twice with Claude Code, by vibe coding and with spec-driven design, with screenshots and a side-by-side comparison. DevGuard demonstrates hooks and MCP exchanges in a local notebook.",
+          "description": "The seminar demonstration: HookHub built twice with Claude Code, by vibe coding and with spec-driven design, with screenshots and a side-by-side comparison. DevGuard, the class project, demonstrates hooks and MCP exchanges (chapters 3 and 4) and is the base of the notebooks for chapters 8 and 9.",
           "children": [
             {
               "name": "Vibe coding vs. spec-driven design",
@@ -418,6 +430,18 @@
               "slug": "devguard-claude-code",
               "description": "A discount project demonstrates a local hook, Git and real MCP messages.",
               "markdown": "agentic-coding/practice/devguard-claude-code.md"
+            },
+            {
+              "name": "08 · Output styles and the status line",
+              "slug": "output-styles-and-status-line",
+              "description": "Notebook: user and project styles, the system prompt model, a YAML plan with anchors, an HTML style with a workflow, one terminal per role, and a status line script tested with a sample transcript.",
+              "markdown": "agentic-coding/practice/08-output-styles-and-status-line.md"
+            },
+            {
+              "name": "09 · Agent skills",
+              "slug": "agent-skills",
+              "description": "Notebook: CLAUDE.md vs. a skill, the git-pushing skill committing in a real local repository, what drives selection, automatic approval and claude -p, the three broken-structure scenarios, and context: fork.",
+              "markdown": "agentic-coding/practice/09-agent-skills.md"
             }
           ]
         },
