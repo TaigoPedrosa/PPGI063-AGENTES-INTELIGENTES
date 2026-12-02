@@ -6,6 +6,7 @@
   "use strict";
 
   const CONTENT_BASE = "content/";
+  const MERMAID_FONT_SPEC = '16px "JetBrains Mono"';
   const $ = (sel, root = document) => root.querySelector(sel);
 
   const state = {
@@ -342,7 +343,12 @@
     // render mermaid diagrams
     const diagrams = root.querySelectorAll(".mermaid");
     if (diagrams.length && window.mermaid) {
-      mermaid.run({ nodes: diagrams }).catch((e) => console.warn("mermaid:", e));
+      // Mermaid sizes each node from the text width, so the web font must be loaded first;
+      // measuring with the fallback font leaves labels wider than their boxes (clipped)
+      document.fonts.load(MERMAID_FONT_SPEC)
+        .catch(() => {})
+        .then(() => mermaid.run({ nodes: diagrams }))
+        .catch((e) => console.warn("mermaid:", e));
     }
   }
 
