@@ -363,12 +363,12 @@
     {
       "name": "Agentic Coding",
       "slug": "agentic-coding",
-      "description": "Coding with AI agents, following Eden Marco's Agentic Coding with Claude Code: the theory of chapters 1, 2, 3, 4, 8, 9 and 11 (context engineering, Claude Code's basic cycle, essential commands, MCP servers and plugins, output styles, agent skills and deep agents) and a hands-on comparison that builds the same app, HookHub, by vibe coding and with spec-driven design, plus the DevGuard laboratory and notebooks for chapters 8 and 9.",
+      "description": "Coding with AI agents, following Eden Marco's Agentic Coding with Claude Code: the theory of chapters 1 to 6, 8, 9 and 11 (context engineering, Claude Code's basic cycle, essential commands, MCP servers and plugins, GitHub automation, planning and parallel agents, output styles, agent skills and deep agents) and a hands-on comparison that builds the same app, HookHub, by vibe coding and with spec-driven design, plus the DevGuard laboratory and notebooks for chapters 8 and 9.",
       "children": [
         {
           "name": "Theory",
           "slug": "theory",
-          "description": "The concepts behind agentic coding, following chapters 1, 2, 3, 4, 8, 9 and 11 of the book: why an agent is much more than a prompt, how Claude Code manages context, the basic cycle of building a project with it, its essential commands, MCP servers and plugins, how output styles and skills shape and extend it, and what makes an agent deep.",
+          "description": "The concepts behind agentic coding, following chapters 1 to 6, 8, 9 and 11 of the book: why an agent is much more than a prompt, how Claude Code manages context, the basic cycle of building a project with it, its essential commands, MCP servers and plugins, how it automates GitHub issues and reviews, how plan mode and parallel agents structure the work, how output styles and skills shape and extend it, and what makes an agent deep.",
           "children": [
             {
               "name": "Ch. 1 · Context engineering",
@@ -393,6 +393,18 @@
               "slug": "mcp-servers-and-plugins",
               "description": "Tool discovery, context, CodeMode and packaging.",
               "markdown": "agentic-coding/theory/04-mcp-servers-and-plugins.md"
+            },
+            {
+              "name": "Ch. 5 · Claude Code and GitHub",
+              "slug": "claude-code-and-github",
+              "description": "GitHub Actions, installing the Claude GitHub App, the Tag Claude and Claude Code Review workflows, @claude on an issue, and how a missing CLAUDE.md led to a breaking change that a committed one fixed.",
+              "markdown": "agentic-coding/theory/05-claude-code-and-github.md"
+            },
+            {
+              "name": "Ch. 6 · Planning and multi-agent workflows",
+              "slug": "planning-and-multi-agent-workflows",
+              "description": "Plan mode as a read-only phase, spec-driven development with a persisted spec, refining the HookHub spec through feedback, and which tasks several Claude Code agents can run in parallel.",
+              "markdown": "agentic-coding/theory/06-planning-and-multi-agent-workflows.md"
             },
             {
               "name": "Ch. 8 · Output styles",
