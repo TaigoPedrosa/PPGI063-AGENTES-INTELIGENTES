@@ -13,7 +13,7 @@
         {
           "name": "Theory",
           "slug": "theory",
-          "description": "The concepts behind LLMs, following chapters 1 to 6 of the book: what an LLM is and the Transformer architecture, how text becomes numeric input, how the attention mechanism works, how a GPT model is assembled and generates text, how it is pretrained, and how to fine-tune a pretrained model as a classifier.",
+          "description": "The concepts behind LLMs, following chapters 1 to 7 of the book plus an extra note on parameters and scaling: what an LLM is and the Transformer architecture, how text becomes numeric input, how attention works, how a GPT model is assembled and pretrained, how to fine-tune it as a classifier or assistant, and how scale and modern LLM families work.",
           "children": [
             {
               "name": "Overview",
@@ -56,6 +56,18 @@
               "slug": "fine-tuning-for-classification",
               "description": "Turning a pretrained LLM into a classifier: instruction vs. classification fine-tuning, preparing and padding a labeled dataset, replacing the output head, choosing which layers to train, why only the last token is used, loss and accuracy, and a spam classifier.",
               "markdown": "large-language-model/theory/06-fine-tuning-for-classification.md"
+            },
+            {
+              "name": "Ch. 7 · Fine-tuning to follow instructions",
+              "slug": "fine-tuning-to-follow-instructions",
+              "description": "Turning a pretrained LLM into a chat assistant: Alpaca prompt formatting, dynamic per-batch padding with -100 target masking, full-model SFT, model size vs. factual knowledge, LLM-as-a-judge evaluation, and preference alignment (RLHF/DPO).",
+              "markdown": "large-language-model/theory/07-fine-tuning-to-follow-instructions.md"
+            },
+            {
+              "name": "Extra · Parameters and scale",
+              "slug": "extra-parameters",
+              "description": "Where GPT-2's configuration numbers come from, the four GPT-2 sizes (124M to 1.5B) and weight tying, width vs. depth scaling to GPT-3 (175B), memory budgets, bias and gradients, and how the same decoder foundation evolves into Llama, Qwen3, Gemma 3, and frontier models.",
+              "markdown": "large-language-model/theory/extra-parameters.md"
             }
           ]
         },
@@ -230,7 +242,7 @@
     {
       "name": "LLMs in Production",
       "slug": "llms-in-production",
-      "description": "Running LLMs in production, starting from the first step of the deploy: a model running locally with LM Studio and served through an OpenAI-compatible API, the same format used by production inference servers.",
+      "description": "Running LLMs locally with LM Studio and deploying them on AWS with Amazon SageMaker: inference APIs, platform setup, model deployment, and endpoint operations.",
       "children": [
         {
           "name": "Local LLMs with LM Studio",
@@ -296,6 +308,51 @@
           ]
         },
         {
+          "name": "LLMs with Amazon SageMaker",
+          "slug": "aws-sagemaker",
+          "description": "Douglas Chalegre's contribution: Amazon SageMaker platform setup, custom and JumpStart deployment, HyperPod scope, and a supplementary managed-endpoint walkthrough.",
+          "children": [
+            {
+              "name": "Theory",
+              "slug": "theory",
+              "description": "Platform concepts, setup, deployment paths, and endpoint operations based on the AWS references used in the presentation.",
+              "children": [
+                {
+                  "name": "Overview and references",
+                  "slug": "overview",
+                  "description": "Presentation scope, reading roadmap, and the four original AWS references.",
+                  "markdown": "llms-in-production/aws-sagemaker/theory/overview.md"
+                },
+                {
+                  "name": "Platform and setup",
+                  "slug": "platform-and-setup",
+                  "description": "Amazon SageMaker, Unified Studio, SageMaker AI, unified domains, and projects.",
+                  "markdown": "llms-in-production/aws-sagemaker/theory/01-platform-and-setup.md"
+                },
+                {
+                  "name": "Deployment and operations",
+                  "slug": "deployment-and-operations",
+                  "description": "Custom models, JumpStart, HyperPod prerequisites, request contracts, monitoring, and cleanup.",
+                  "markdown": "llms-in-production/aws-sagemaker/theory/02-deployment-and-operations.md"
+                }
+              ]
+            },
+            {
+              "name": "Practice",
+              "slug": "practice",
+              "description": "Supplementary study procedure for a managed endpoint through SageMaker AI Studio.",
+              "children": [
+                {
+                  "name": "JumpStart endpoint walkthrough",
+                  "slug": "jumpstart-endpoint",
+                  "description": "Prepare, deploy, invoke, observe, and clean up a managed endpoint; includes a model-dependent Boto3 request example.",
+                  "markdown": "llms-in-production/aws-sagemaker/practice/01-jumpstart-endpoint.md"
+                }
+              ]
+            }
+          ]
+        },
+        {
           "name": "Group team",
           "slug": "team",
           "description": "The members of the LLMs in Production group.",
@@ -306,12 +363,12 @@
     {
       "name": "Agentic Coding",
       "slug": "agentic-coding",
-      "description": "Coding with AI agents, following Eden Marco's Agentic Coding with Claude Code: the theory of chapters 1, 2 and 11 (context engineering, Claude Code's basic cycle and deep agents) and a hands-on comparison that builds the same app, HookHub, by vibe coding and with spec-driven design.",
+      "description": "Coding with AI agents, following Eden Marco's Agentic Coding with Claude Code: the theory of chapters 1 to 11 (context engineering, Claude Code's basic cycle, essential commands, MCP servers and plugins, GitHub automation, planning and parallel agents, subagents, output styles, agent skills, Claude Code Desktop with worktrees and cloud agents, and deep agents) and a hands-on comparison that builds the same app, HookHub, by vibe coding and with spec-driven design, plus the DevGuard laboratory and notebooks for chapters 8 and 9.",
       "children": [
         {
           "name": "Theory",
           "slug": "theory",
-          "description": "The concepts behind agentic coding, following chapters 1, 2 and 11 of the book: why an agent is much more than a prompt, how Claude Code manages context, the basic cycle of building a project with it, and what makes an agent deep.",
+          "description": "The concepts behind agentic coding, following chapters 1 to 11 of the book: why an agent is much more than a prompt, how Claude Code manages context, the basic cycle of building a project with it, its essential commands, MCP servers and plugins, how it automates GitHub issues and reviews, how plan mode, subagents and parallel agents structure the work, how output styles and skills shape and extend it, how worktrees and cloud agents run features side by side, and what makes an agent deep.",
           "children": [
             {
               "name": "Ch. 1 · Context engineering",
@@ -326,6 +383,54 @@
               "markdown": "agentic-coding/theory/02-the-gist-of-claude-code.md"
             },
             {
+              "name": "Ch. 3 · Essential commands in Claude Code",
+              "slug": "essential-commands",
+              "description": "Session, memory, hooks, rewind and skills.",
+              "markdown": "agentic-coding/theory/03-essential-commands.md"
+            },
+            {
+              "name": "Ch. 4 · MCP servers and plugins",
+              "slug": "mcp-servers-and-plugins",
+              "description": "Tool discovery, context, CodeMode and packaging.",
+              "markdown": "agentic-coding/theory/04-mcp-servers-and-plugins.md"
+            },
+            {
+              "name": "Ch. 5 · Claude Code and GitHub",
+              "slug": "claude-code-and-github",
+              "description": "GitHub Actions, installing the Claude GitHub App, the Tag Claude and Claude Code Review workflows, @claude on an issue, and how a missing CLAUDE.md led to a breaking change that a committed one fixed.",
+              "markdown": "agentic-coding/theory/05-claude-code-and-github.md"
+            },
+            {
+              "name": "Ch. 6 · Planning and multi-agent workflows",
+              "slug": "planning-and-multi-agent-workflows",
+              "description": "Plan mode as a read-only phase, spec-driven development with a persisted spec, refining the HookHub spec through feedback, and which tasks several Claude Code agents can run in parallel.",
+              "markdown": "agentic-coding/theory/06-planning-and-multi-agent-workflows.md"
+            },
+            {
+              "name": "Ch. 7 · Working with subagents",
+              "slug": "working-with-subagents",
+              "description": "What a subagent is and its file format, creating and testing one with /agents, context flow between the main agent and a subagent, steering it through its description and system prompt, and running many in parallel with the /infinite high-order prompt.",
+              "markdown": "agentic-coding/theory/07-working-with-subagents.md"
+            },
+            {
+              "name": "Ch. 8 · Output styles",
+              "slug": "output-styles",
+              "description": "What an output style is and its user and project scopes, how it replaces part of the system prompt, YAML as a response format, a style with an embedded workflow, several instances as a team of agents, and custom status lines.",
+              "markdown": "agentic-coding/theory/08-output-styles.md"
+            },
+            {
+              "name": "Ch. 9 · Understanding agent skills",
+              "slug": "understanding-agent-skills",
+              "description": "Progressive disclosure, installing skills, opinionated workflows with scripts (git-pushing), what drives skill selection, a script that calls claude -p, breaking the structure, context: fork, and skills vs. MCP, subagents and slash commands.",
+              "markdown": "agentic-coding/theory/09-understanding-agent-skills.md"
+            },
+            {
+              "name": "Ch. 10 · Using Claude Code Desktop",
+              "slug": "claude-code-desktop",
+              "description": "The Code tab in local worktree and cloud modes, Git worktrees, three HookHub features built in parallel by local and cloud agents, merging them through an integration branch, Claude Code on mobile, and when parallel agents backfire.",
+              "markdown": "agentic-coding/theory/10-claude-code-desktop.md"
+            },
+            {
               "name": "Ch. 11 · Understanding deep agents",
               "slug": "understanding-deep-agents",
               "description": "Shallow (ReAct) vs. deep agents, why the innovation is in the harness, and the four pillars of a deep agent: a planning tool, subagents, a filesystem and a strong system prompt, in Claude Code and LangChain Deep Agents.",
@@ -336,13 +441,31 @@
         {
           "name": "Practice",
           "slug": "practice",
-          "description": "The seminar demonstration: HookHub built twice with Claude Code, by vibe coding and with spec-driven design, with screenshots and a side-by-side comparison.",
+          "description": "The seminar demonstration: HookHub built twice with Claude Code, by vibe coding and with spec-driven design, with screenshots and a side-by-side comparison. DevGuard, the class project, demonstrates hooks and MCP exchanges (chapters 3 and 4) and is the base of the notebooks for chapters 8 and 9.",
           "children": [
             {
               "name": "Vibe coding vs. spec-driven design",
               "slug": "vibe-coding-vs-spec-driven-design",
               "description": "One prompt vs. research, clarifying questions, a spec with acceptance criteria, a plan and tests: the same app, the same model, two very different results.",
               "markdown": "agentic-coding/practice/vibe-coding-vs-spec-driven-design.md"
+            },
+            {
+              "name": "DevGuard · Chapters 3 and 4",
+              "slug": "devguard-claude-code",
+              "description": "A discount project demonstrates a local hook, Git and real MCP messages.",
+              "markdown": "agentic-coding/practice/devguard-claude-code.md"
+            },
+            {
+              "name": "08 · Output styles and the status line",
+              "slug": "output-styles-and-status-line",
+              "description": "Notebook: user and project styles, the system prompt model, a YAML plan with anchors, an HTML style with a workflow, one terminal per role, and a status line script tested with a sample transcript.",
+              "markdown": "agentic-coding/practice/08-output-styles-and-status-line.md"
+            },
+            {
+              "name": "09 · Agent skills",
+              "slug": "agent-skills",
+              "description": "Notebook: CLAUDE.md vs. a skill, the git-pushing skill committing in a real local repository, what drives selection, automatic approval and claude -p, the three broken-structure scenarios, and context: fork.",
+              "markdown": "agentic-coding/practice/09-agent-skills.md"
             }
           ]
         },
