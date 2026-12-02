@@ -363,12 +363,12 @@
     {
       "name": "Agentic Coding",
       "slug": "agentic-coding",
-      "description": "Coding with AI agents, following Eden Marco's Agentic Coding with Claude Code: the theory of chapters 1, 2, 3, 4, 8, 9 and 11 (context engineering, Claude Code's basic cycle, essential commands, MCP servers and plugins, output styles, agent skills and deep agents) and a hands-on comparison that builds the same app, HookHub, by vibe coding and with spec-driven design, plus the DevGuard laboratory and notebooks for chapters 8 and 9.",
+      "description": "Coding with AI agents, following Eden Marco's Agentic Coding with Claude Code: the theory of chapters 1 to 11 (context engineering, Claude Code's basic cycle, essential commands, MCP servers and plugins, GitHub automation, planning and parallel agents, subagents, output styles, agent skills, Claude Code Desktop with worktrees and cloud agents, and deep agents) and a hands-on comparison that builds the same app, HookHub, by vibe coding and with spec-driven design, plus the DevGuard laboratory and notebooks for chapters 8 and 9.",
       "children": [
         {
           "name": "Theory",
           "slug": "theory",
-          "description": "The concepts behind agentic coding, following chapters 1, 2, 3, 4, 8, 9 and 11 of the book: why an agent is much more than a prompt, how Claude Code manages context, the basic cycle of building a project with it, its essential commands, MCP servers and plugins, how output styles and skills shape and extend it, and what makes an agent deep.",
+          "description": "The concepts behind agentic coding, following chapters 1 to 11 of the book: why an agent is much more than a prompt, how Claude Code manages context, the basic cycle of building a project with it, its essential commands, MCP servers and plugins, how it automates GitHub issues and reviews, how plan mode, subagents and parallel agents structure the work, how output styles and skills shape and extend it, how worktrees and cloud agents run features side by side, and what makes an agent deep.",
           "children": [
             {
               "name": "Ch. 1 · Context engineering",
@@ -395,6 +395,24 @@
               "markdown": "agentic-coding/theory/04-mcp-servers-and-plugins.md"
             },
             {
+              "name": "Ch. 5 · Claude Code and GitHub",
+              "slug": "claude-code-and-github",
+              "description": "GitHub Actions, installing the Claude GitHub App, the Tag Claude and Claude Code Review workflows, @claude on an issue, and how a missing CLAUDE.md led to a breaking change that a committed one fixed.",
+              "markdown": "agentic-coding/theory/05-claude-code-and-github.md"
+            },
+            {
+              "name": "Ch. 6 · Planning and multi-agent workflows",
+              "slug": "planning-and-multi-agent-workflows",
+              "description": "Plan mode as a read-only phase, spec-driven development with a persisted spec, refining the HookHub spec through feedback, and which tasks several Claude Code agents can run in parallel.",
+              "markdown": "agentic-coding/theory/06-planning-and-multi-agent-workflows.md"
+            },
+            {
+              "name": "Ch. 7 · Working with subagents",
+              "slug": "working-with-subagents",
+              "description": "What a subagent is and its file format, creating and testing one with /agents, context flow between the main agent and a subagent, steering it through its description and system prompt, and running many in parallel with the /infinite high-order prompt.",
+              "markdown": "agentic-coding/theory/07-working-with-subagents.md"
+            },
+            {
               "name": "Ch. 8 · Output styles",
               "slug": "output-styles",
               "description": "What an output style is and its user and project scopes, how it replaces part of the system prompt, YAML as a response format, a style with an embedded workflow, several instances as a team of agents, and custom status lines.",
@@ -405,6 +423,12 @@
               "slug": "understanding-agent-skills",
               "description": "Progressive disclosure, installing skills, opinionated workflows with scripts (git-pushing), what drives skill selection, a script that calls claude -p, breaking the structure, context: fork, and skills vs. MCP, subagents and slash commands.",
               "markdown": "agentic-coding/theory/09-understanding-agent-skills.md"
+            },
+            {
+              "name": "Ch. 10 · Using Claude Code Desktop",
+              "slug": "claude-code-desktop",
+              "description": "The Code tab in local worktree and cloud modes, Git worktrees, three HookHub features built in parallel by local and cloud agents, merging them through an integration branch, Claude Code on mobile, and when parallel agents backfire.",
+              "markdown": "agentic-coding/theory/10-claude-code-desktop.md"
             },
             {
               "name": "Ch. 11 · Understanding deep agents",
