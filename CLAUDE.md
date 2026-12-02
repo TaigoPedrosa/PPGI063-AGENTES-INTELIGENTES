@@ -3,8 +3,11 @@
 Static, **zero-build** class wiki for *Generative AI* (PPGI058 · IC / UFAL).
 Each top-level section is one **group's topic** (Large Language Model, Small Language Model,
 LLMs in Production, Agentic Coding, Generative Deep Learning); groups fill in their own section
-after presenting. `large-language-model` and `agentic-coding` (Ch. 1, 2 and 11) have content so far; the others are empty
-section nodes (no `children`, no `markdown`), which render "Content coming soon."
+after presenting. `large-language-model`, `small-language-model`, `llms-in-production` (local LLMs),
+`agentic-coding` (Ch. 1, 2 and 11) and `generative-deep-learning` (Ch. 1–8) have content so far; a group
+section with no `children` and no `markdown` renders "Content coming soon."
+`generative-deep-learning/demos/*.html` are standalone interactive pages (in Portuguese, Tailwind via CDN
+in the VAE lab) embedded with an `<iframe>` whose `src` is relative to the site root; keep them as-is.
 Each group's files live under `content/<group-slug>/`.
 Everything (content, UI strings, slugs, file names) is in **English**. The notebooks the
 practice pages come from are in Portuguese, so code identifiers, string literals and

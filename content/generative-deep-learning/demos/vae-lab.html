@@ -1,0 +1,2099 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laboratório Visual: Autoencoder vs. VAE (O Guarda-Roupa Infinito)</title>
+  <!-- Tailwind CSS para layout responsivo e utilitários -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tipografia Inter e JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            void: '#0b0f19',
+            card: '#111827',
+            borderDark: '#1f2937',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Estilos base exclusivos para Dark Mode e nitidez de projeção */
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      background-color: #0b0f19;
+      color: #f3f4f6;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Renderização pixelada nítida para o canvas 64x64 do Decoder */
+    .pixelated-canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* Estilização customizada do Slider Beta */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f43f5e 0%, #38bdf8 25%, #10b981 35%, #f59e0b 100%);
+      border: 1px solid #1f2937;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #f8fafc;
+      border: 3px solid #38bdf8;
+      margin-top: -7px;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.95);
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f43f5e 0%, #38bdf8 25%, #10b981 35%, #f59e0b 100%);
+      border: 1px solid #1f2937;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #f8fafc;
+      border: 3px solid #38bdf8;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+    }
+
+    /* Scrollbar discreta */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0f19;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1f2937;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #374151;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#0b0f19] text-gray-100 selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- Toast de Feedback não-intrusivo (substitui qualquer alert) -->
+  <div id="toastBanner" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-[-8px]">
+    <div class="bg-[#111827]/95 backdrop-blur-md border border-sky-500/40 text-sky-200 px-4 py-2 rounded-xl shadow-2xl text-xs font-medium flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span>
+      <span id="toastText">Notificação</span>
+    </div>
+  </div>
+
+  <!-- CABEÇALHO DO SEMINÁRIO -->
+  <header class="w-full border-b border-[#1f2937] bg-[#111827]/90 backdrop-blur-md px-4 py-3 sticky top-0 z-40">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Ícone vetorial estilizado de Espaço Latente / Costura -->
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500/20 to-emerald-500/20 border border-sky-500/40 flex items-center justify-center shadow-lg shadow-sky-500/10 shrink-0">
+          <svg class="w-6 h-6 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="9" stroke-dasharray="3 2" />
+            <circle cx="12" cy="12" r="4" class="text-emerald-400" stroke="currentColor" />
+            <path d="M12 3v3M12 18v3M3 12h3M18 12h3" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">
+              Laboratório Visual: <span class="text-sky-400">Autoencoder</span> vs. <span class="text-emerald-400">VAE</span>
+            </h1>
+            <span class="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-mono font-medium bg-sky-500/10 text-sky-300 border border-sky-500/30">
+              O Guarda-Roupa Infinito • Fashion-MNIST 2D
+            </span>
+          </div>
+          <p class="text-xs text-gray-400 hidden sm:block">
+            Exploração interativa do Espaço Latente, Regularização KL (β), Truque da Reparametrização e Interpolação Contínua
+          </p>
+        </div>
+      </div>
+
+      <!-- Ações Rápidas do Cabeçalho -->
+      <div class="flex items-center gap-2.5">
+        <button id="btnResetView" type="button" title="Resetar posição do cursor para a origem (0,0)"
+          class="px-3 py-2 rounded-xl bg-[#0b0f19] hover:bg-gray-800 border border-[#1f2937] text-xs font-medium text-gray-300 hover:text-white transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          <span>Origem (0,0)</span>
+        </button>
+
+        <button id="btnFullscreen" type="button"
+          class="px-3.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-xs font-semibold text-sky-300 hover:text-white transition flex items-center gap-2 shadow-sm">
+          <svg id="iconFullscreenEnter" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+          </svg>
+          <svg id="iconFullscreenExit" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" />
+          </svg>
+          <span id="labelFullscreen">Tela Cheia</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ÁREA PRINCIPAL (60% ESQUERDA: ESPAÇO LATENTE 2D | 40% DIREITA: DECODER & CONTROLES) -->
+  <main class="flex-1 w-full max-w-[1600px] mx-auto p-3 sm:p-4 flex flex-col lg:flex-row gap-4">
+
+    <!-- COLUNA ESQUERDA (60%): CANVAS INTERATIVO DO ESPAÇO LATENTE 2D -->
+    <section class="w-full lg:w-[60%] bg-[#111827] border border-[#1f2937] rounded-2xl p-3 sm:p-4 flex flex-col justify-between shadow-xl relative">
+      <!-- Barra superior do mapa latente: Legenda clicável das 6 classes -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#1f2937]">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-gray-300">Espaço Latente 2D</span>
+          <span class="font-mono text-[11px] px-2 py-0.5 rounded-md bg-[#0b0f19] border border-[#1f2937] text-sky-400">
+            z = (z₁, z₂) ∈ ℝ²
+          </span>
+        </div>
+
+        <!-- Legenda das 6 Peças do Fashion-MNIST -->
+        <div id="classLegend" class="flex flex-wrap items-center gap-1.5">
+          <!-- Preenchido via JS para permitir clique direto no centróide -->
+        </div>
+      </div>
+
+      <!-- Container Responsivo do Canvas 2D -->
+      <div id="latentCanvasWrapper" class="relative w-full flex-1 min-h-[360px] sm:min-h-[440px] lg:min-h-[490px] my-2.5 rounded-xl overflow-hidden border border-[#1f2937] bg-[#0b0f19]">
+        <canvas id="latentCanvas" class="w-full h-full block cursor-crosshair touch-none"></canvas>
+
+        <!-- HUD Superior Esquerdo: Estado do Modelo no Espaço -->
+        <div class="absolute top-3 left-3 pointer-events-none flex flex-col gap-1.5">
+          <div id="mapModeBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#111827]/90 backdrop-blur-md border border-rose-500/40 text-xs font-semibold text-rose-300 shadow-lg">
+            <span id="mapModeDot" class="w-2 h-2 rounded-full bg-rose-400"></span>
+            <span id="mapModeTitle">Autoencoder Padrão (Sem Regularização)</span>
+          </div>
+          <div id="normalDistHint" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#111827]/85 border border-emerald-500/30 text-[11px] font-mono text-emerald-300">
+            <span>Círculo Tracejado: N(0, I) • 1σ & 2σ</span>
+          </div>
+        </div>
+
+        <!-- HUD Superior Direito: Coordenada em tempo real & Trava -->
+        <div class="absolute top-3 right-3 flex flex-col items-end gap-1.5">
+          <div class="px-3 py-1.5 rounded-xl bg-[#111827]/90 backdrop-blur-md border border-[#1f2937] font-mono text-xs text-gray-200 shadow-lg">
+            z = [<span id="hudZ1" class="text-sky-400 font-bold">0.00</span>, <span id="hudZ2" class="text-emerald-400 font-bold">0.00</span>]
+          </div>
+          <button id="btnToggleLock" type="button"
+            class="px-2.5 py-1 rounded-lg bg-[#111827]/90 hover:bg-gray-800 border border-[#1f2937] text-[11px] font-medium text-gray-300 transition flex items-center gap-1.5 shadow">
+            <span id="lockDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span id="lockLabel">Seguindo Cursor</span>
+          </button>
+        </div>
+
+        <!-- HUD Inferior: Dica de interação -->
+        <div class="absolute bottom-2.5 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none text-[11px] text-gray-400">
+          <span class="bg-[#111827]/85 px-2.5 py-1 rounded-lg border border-[#1f2937]">
+            💡 Passe o mouse no guarda-roupa para costurar • Clique no mapa para fixar/soltar o ponto
+          </span>
+          <span id="morphCanvasHint" class="hidden bg-amber-500/15 text-amber-300 px-2.5 py-1 rounded-lg border border-amber-500/30 font-medium">
+            Arraste os pinos <strong class="text-sky-300">A</strong> e <strong class="text-amber-300">B</strong> no mapa
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- COLUNA DIREITA (40%): PAINEL DO DECODER ("MÁQUINA DE COSTURA DE BRIAN") E CONTROLES -->
+    <section class="w-full lg:w-[40%] flex flex-col gap-3.5">
+
+      <!-- CARTÃO 1: ALTERNÂNCIA DE ARQUITETURA & CABO DE GUERRA (BETA) -->
+      <div class="bg-[#111827] border border-[#1f2937] rounded-2xl p-4 shadow-xl">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <span class="text-xs font-bold uppercase tracking-wider text-gray-300">1. Arquitetura & Regularização</span>
+          <span class="font-mono text-[11px] text-gray-400">Encoder q(z|x)</span>
+        </div>
+
+        <!-- Botões Segmented Control: AE Padrão vs VAE -->
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#0b0f19] border border-[#1f2937] mb-4">
+          <button id="btnModeAE" type="button"
+            class="py-2.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 bg-rose-500/20 text-rose-300 border border-rose-500/50 shadow">
+            <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+            <span>AE Padrão</span>
+          </button>
+          <button id="btnModeVAE" type="button"
+            class="py-2.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 text-gray-400 hover:text-white border border-transparent">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span>VAE (Variacional)</span>
+          </button>
+        </div>
+
+        <!-- Slider do Cabo de Guerra (Beta) -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="betaSlider" class="text-xs font-semibold text-gray-200 flex items-center gap-1.5">
+              <span>Cabo de Guerra • Peso KL (β):</span>
+            </label>
+            <div class="flex items-center gap-2">
+              <span id="betaZoneLabel" class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                Sem Pressão KL
+              </span>
+              <span id="betaValueDisplay" class="font-mono text-sm font-bold text-sky-400 w-11 text-right">0.00</span>
+            </div>
+          </div>
+
+          <input id="betaSlider" type="range" min="0" max="4" step="0.05" value="0" class="w-full" />
+
+          <!-- Presets rápidos para apresentação fluida -->
+          <div class="grid grid-cols-3 gap-1.5 pt-1">
+            <button type="button" data-beta-preset="0"
+              class="beta-preset-btn py-1.5 px-2 rounded-lg bg-[#0b0f19] hover:bg-gray-800 border border-[#1f2937] text-[11px] font-mono text-rose-300 transition">
+              β = 0.0 (AE)
+            </button>
+            <button type="button" data-beta-preset="1"
+              class="beta-preset-btn py-1.5 px-2 rounded-lg bg-[#0b0f19] hover:bg-gray-800 border border-[#1f2937] text-[11px] font-mono text-emerald-300 transition">
+              β = 1.0 (Ideal)
+            </button>
+            <button type="button" data-beta-preset="3.5"
+              class="beta-preset-btn py-1.5 px-2 rounded-lg bg-[#0b0f19] hover:bg-gray-800 border border-[#1f2937] text-[11px] font-mono text-amber-300 transition">
+              β = 3.5 (Colapso)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CARTÃO 2: DECODER ("MÁQUINA DE COSTURA DE BRIAN") -->
+      <div class="bg-[#111827] border border-[#1f2937] rounded-2xl p-4 shadow-xl flex-1 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-gray-300">2. Máquina de Costura de Brian</span>
+          </div>
+          <span class="font-mono text-[11px] text-sky-400 bg-sky-500/10 border border-sky-500/25 px-2 py-0.5 rounded-md">
+            Decoder p(x|z) • 64×64
+          </span>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center gap-4">
+          <!-- Canvas 64x64 Ampliado -->
+          <div class="relative shrink-0">
+            <div id="decoderFrame" class="w-40 h-40 sm:w-44 sm:h-44 rounded-2xl bg-[#0b0f19] border-2 border-[#1f2937] p-2 shadow-inner flex items-center justify-center relative overflow-hidden transition-colors duration-200">
+              <canvas id="decoderCanvas" width="64" height="64" class="w-full h-full pixelated-canvas rounded-lg"></canvas>
+              <!-- Grade opcional 64x64 -->
+              <div id="pixelGridOverlay" class="absolute inset-2 pointer-events-none opacity-20 hidden"
+                style="background-image: linear-gradient(to right, #38bdf8 1px, transparent 1px), linear-gradient(to bottom, #38bdf8 1px, transparent 1px); background-size: 12.5% 12.5%;">
+              </div>
+            </div>
+            <button id="btnTogglePixelGrid" type="button"
+              class="mt-1.5 w-full py-1 px-2 rounded-lg bg-[#0b0f19] hover:bg-gray-800 border border-[#1f2937] text-[10px] font-mono text-gray-400 hover:text-gray-200 transition">
+              Grade Pixels: OFF
+            </button>
+          </div>
+
+          <!-- Diagnóstico em Tempo Real do Decoder -->
+          <div class="flex-1 w-full space-y-2.5">
+            <!-- Status Badge (Nítido vs Zona Vazia vs Colapso) -->
+            <div id="decoderStatusBox" class="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/40 text-rose-300 transition-all">
+              <div class="flex items-center gap-1.5 text-xs font-bold">
+                <span id="decoderStatusIcon">⚠</span>
+                <span id="decoderStatusTitle">Zona Vazia / Falha de Continuidade</span>
+              </div>
+              <p id="decoderStatusDesc" class="text-[11px] text-gray-300 mt-1 leading-relaxed">
+                Coordenada distante dos pontos treinados no AE. O Decoder gera artefatos e ruído estrutural.
+              </p>
+            </div>
+
+            <!-- Composição Semântica / Interpolação das Classes -->
+            <div class="bg-[#0b0f19] border border-[#1f2937] rounded-xl p-2.5 space-y-1.5">
+              <div class="flex items-center justify-between text-[11px] text-gray-400 font-medium">
+                <span>Mistura Latente (Vizinhança):</span>
+                <span id="nearestDistText" class="font-mono text-[10px]">d_min = 1.42</span>
+              </div>
+              <div id="compositionBars" class="space-y-1.5">
+                <!-- Preenchido dinamicamente pelo JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CARTÃO 3: TRUQUE DA REPARAMETRIZAÇÃO & MODO MORPHING -->
+      <div class="bg-[#111827] border border-[#1f2937] rounded-2xl p-4 shadow-xl space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-gray-300">3. Experimentos Interativos</span>
+          <span class="font-mono text-[11px] text-emerald-400">z = μ + σ ⊙ ε</span>
+        </div>
+
+        <!-- Botão do Truque da Reparametrização -->
+        <div class="space-y-2">
+          <button id="btnReparamSample" type="button"
+            class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500/20 to-sky-500/20 hover:from-emerald-500/30 hover:to-sky-500/30 border border-emerald-500/40 text-xs font-bold text-emerald-200 hover:text-white transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/5">
+            <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="4" />
+              <circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" />
+              <circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" />
+              <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+              <circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" />
+              <circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" />
+            </svg>
+            <span>Sortear Amostra (ε ~ N(0, 1))</span>
+          </button>
+
+          <!-- Caixa de Equação ao Vivo da Reparametrização -->
+          <div id="reparamBox" class="hidden p-2.5 rounded-xl bg-[#0b0f19] border border-emerald-500/30 font-mono text-[11px] space-y-1">
+            <div class="flex items-center justify-between text-gray-400">
+              <span>Classe: <strong id="reparamClassName" class="text-emerald-300">Bota</strong></span>
+              <button id="btnClearReparam" type="button" class="text-[10px] text-gray-500 hover:text-gray-300 underline">Ocultar vetor</button>
+            </div>
+            <div id="reparamEquation" class="text-gray-200 leading-relaxed break-all">
+              z = [-0.45, -0.72] + 0.44 · [0.62, -0.31] = [-0.18, -0.86]
+            </div>
+          </div>
+        </div>
+
+        <!-- Toggle do Modo Morphing (A -> B) -->
+        <div class="pt-2 border-t border-[#1f2937] flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-semibold text-gray-200">Ativar Trajetória Morphing (A → B)</div>
+            <div class="text-[11px] text-gray-400">Interpola 6 passos entre dois pinos arrastáveis</div>
+          </div>
+          <button id="btnToggleMorph" type="button" role="switch" aria-checked="false"
+            class="w-12 h-6 rounded-full bg-[#0b0f19] border border-[#1f2937] p-0.5 transition-colors duration-200 flex items-center shrink-0">
+            <span id="morphSwitchKnob" class="w-5 h-5 rounded-full bg-gray-500 transition-transform duration-200 translate-x-0"></span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FAIXA INFERIOR: TELEMETRIA MATEMÁTICA & TRILHA DE MORPHING (6 PASSOS) -->
+  <footer class="w-full max-w-[1600px] mx-auto px-3 sm:px-4 pb-4">
+    <div class="bg-[#111827] border border-[#1f2937] rounded-2xl p-3.5 sm:p-4 shadow-xl grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+
+      <!-- BLOCO ESQUERDO (5 cols): TELEMETRIA MATEMÁTICA AO VIVO -->
+      <div class="lg:col-span-5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-gray-300">Telemetria Matemática ao Vivo</span>
+          <span id="telemetryLossFormula" class="font-mono text-[11px] text-gray-400">L = L_rec + 0.00 · D_KL</span>
+        </div>
+
+        <!-- Métrica 1: Perda de Reconstrução -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs">
+            <span class="text-gray-300 font-medium">Perda de Reconstrução (MSE)</span>
+            <span id="metricRecVal" class="font-mono font-bold text-sky-400">0.12 (Nitidez Alta)</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-[#0b0f19] border border-[#1f2937] overflow-hidden">
+            <div id="metricRecBar" class="h-full bg-sky-400 rounded-full transition-all duration-200" style="width: 18%;"></div>
+          </div>
+        </div>
+
+        <!-- Métrica 2: Divergência KL -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs">
+            <span class="text-gray-300 font-medium">Divergência KL — D_KL(q(z|x) ‖ N(0,I))</span>
+            <span id="metricKlVal" class="font-mono font-bold text-rose-400">8.45 (Desorganizado)</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-[#0b0f19] border border-[#1f2937] overflow-hidden">
+            <div id="metricKlBar" class="h-full bg-rose-400 rounded-full transition-all duration-200" style="width: 92%;"></div>
+          </div>
+        </div>
+
+        <!-- Métrica 3: Qualidade de Continuidade -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs">
+            <span class="text-gray-300 font-medium">Qualidade de Continuidade (Geração)</span>
+            <span id="metricContVal" class="font-mono font-bold text-amber-400">24% (Cheio de Buracos)</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-[#0b0f19] border border-[#1f2937] overflow-hidden">
+            <div id="metricContBar" class="h-full bg-amber-400 rounded-full transition-all duration-200" style="width: 24%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BLOCO DIREITO (7 cols): TRILHA DE MORPHING (INTERPOLAÇÃO A -> B EM 6 PASSOS) -->
+      <div class="lg:col-span-7 bg-[#0b0f19] border border-[#1f2937] rounded-xl p-3 relative">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-gray-300">Trilha de Morphing (A → B)</span>
+            <span id="morphPairLabel" class="font-mono text-[11px] text-sky-400">Calça → Vestido</span>
+          </div>
+
+          <!-- Atalhos de Pares para Morphing -->
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-morph-pair="1,4"
+              class="morph-preset-btn px-2 py-1 rounded-md bg-[#111827] hover:bg-gray-800 border border-[#1f2937] text-[10px] font-medium text-gray-300 transition">
+              Calça → Vestido
+            </button>
+            <button type="button" data-morph-pair="2,5"
+              class="morph-preset-btn px-2 py-1 rounded-md bg-[#111827] hover:bg-gray-800 border border-[#1f2937] text-[10px] font-medium text-gray-300 transition">
+              Bota → Tênis
+            </button>
+            <button type="button" data-morph-pair="0,3"
+              class="morph-preset-btn px-2 py-1 rounded-md bg-[#111827] hover:bg-gray-800 border border-[#1f2937] text-[10px] font-medium text-gray-300 transition">
+              Camiseta → Bolsa
+            </button>
+          </div>
+        </div>
+
+        <!-- Grid dos 6 Quadros Intermediários -->
+        <div id="morphFramesGrid" class="grid grid-cols-6 gap-2 transition-opacity duration-300 opacity-40">
+          <!-- Gerado via JS (6 mini-canvases 64x64 clicáveis) -->
+        </div>
+
+        <!-- Overlay de Convite quando Morphing está desligado -->
+        <div id="morphInactiveOverlay" class="absolute inset-0 bg-[#0b0f19]/65 backdrop-blur-[2px] rounded-xl flex items-center justify-center">
+          <button id="btnEnableMorphOverlay" type="button"
+            class="px-4 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/50 text-xs font-bold text-sky-200 shadow-lg transition flex items-center gap-2">
+            <span>✨ Ativar Trajetória Morphing (A → B)</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </footer>
+
+  <!-- LÓGICA COMPLETA: ESPAÇO LATENTE 2D, SINTETIZADOR PROCEDURAL 64x64, REPARAMETRIZAÇÃO E MORPHING -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. DEFINIÇÃO DAS 6 CLASSES DO FASHION-MNIST E SEUS PARÂMETROS GEOMÉTRICOS
+      // =========================================================================
+      const GARMENT_CLASSES = [
+        {
+          id: 'tshirt',
+          name: 'Camiseta',
+          color: '#38bdf8', // Ciano
+          // Posição desordenada no Autoencoder Padrão (fora da origem, cluster alongado)
+          aeCenter: [0.65, 2.75],
+          aeSpread: [0.95, 0.36],
+          aeAngle: -0.18,
+          // Posição equilibrada no VAE dentro de N(0, I)
+          vaeCenter: [0.0, 0.92],
+          vaeSpread: 0.43,
+          params: {
+            apparelWeight: 1, shoeWeight: 0, bagWeight: 0,
+            topWidth: 0.56, bottomWidth: 0.56, length: 0.62,
+            sleeveLen: 0.25, sleeveAngle: 0.48, neckDepth: 0.14,
+            legSplit: 0.0, waistPinch: 0.03,
+            shoeHeight: 0.0, toeLength: 0.0, heelHeight: 0.0, soleThick: 0.0,
+            bagWidth: 0.0, bagHeight: 0.0, handleHeight: 0.0
+          }
+        },
+        {
+          id: 'trousers',
+          name: 'Calça',
+          color: '#10b981', // Esmeralda
+          aeCenter: [-2.85, 2.15],
+          aeSpread: [0.42, 0.78],
+          aeAngle: 0.22,
+          vaeCenter: [-0.82, 0.46],
+          vaeSpread: 0.43,
+          params: {
+            apparelWeight: 1, shoeWeight: 0, bagWeight: 0,
+            topWidth: 0.42, bottomWidth: 0.44, length: 0.84,
+            sleeveLen: 0.0, sleeveAngle: 0.0, neckDepth: 0.03,
+            legSplit: 1.0, waistPinch: 0.0,
+            shoeHeight: 0.0, toeLength: 0.0, heelHeight: 0.0, soleThick: 0.0,
+            bagWidth: 0.0, bagHeight: 0.0, handleHeight: 0.0
+          }
+        },
+        {
+          id: 'boot',
+          name: 'Bota',
+          color: '#f59e0b', // Âmbar
+          // Cluster minúsculo e espremido no AE (território desigual)
+          aeCenter: [-3.35, -2.35],
+          aeSpread: [0.24, 0.24],
+          aeAngle: 0.0,
+          vaeCenter: [-0.82, -0.46],
+          vaeSpread: 0.43,
+          params: {
+            apparelWeight: 0, shoeWeight: 1, bagWeight: 0,
+            topWidth: 0.0, bottomWidth: 0.0, length: 0.0,
+            sleeveLen: 0.0, sleeveAngle: 0.0, neckDepth: 0.0,
+            legSplit: 0.0, waistPinch: 0.0,
+            shoeHeight: 0.78, toeLength: 0.56, heelHeight: 0.85, soleThick: 0.45,
+            bagWidth: 0.0, bagHeight: 0.0, handleHeight: 0.0
+          }
+        },
+        {
+          id: 'bag',
+          name: 'Bolsa',
+          color: '#f43f5e', // Rosa
+          // Cluster gigantesco e distante no AE (território desproporcional)
+          aeCenter: [2.85, 2.05],
+          aeSpread: [1.18, 1.05],
+          aeAngle: 0.35,
+          vaeCenter: [0.82, 0.46],
+          vaeSpread: 0.43,
+          params: {
+            apparelWeight: 0, shoeWeight: 0, bagWeight: 1,
+            topWidth: 0.0, bottomWidth: 0.0, length: 0.0,
+            sleeveLen: 0.0, sleeveAngle: 0.0, neckDepth: 0.0,
+            legSplit: 0.0, waistPinch: 0.0,
+            shoeHeight: 0.0, toeLength: 0.0, heelHeight: 0.0, soleThick: 0.0,
+            bagWidth: 0.72, bagHeight: 0.48, handleHeight: 0.85
+          }
+        },
+        {
+          id: 'dress',
+          name: 'Vestido',
+          color: '#a855f7', // Violeta
+          aeCenter: [-0.45, -3.05],
+          aeSpread: [0.75, 0.38],
+          aeAngle: 0.1,
+          vaeCenter: [0.0, -0.92],
+          vaeSpread: 0.43,
+          params: {
+            apparelWeight: 1, shoeWeight: 0, bagWeight: 0,
+            topWidth: 0.42, bottomWidth: 0.78, length: 0.84,
+            sleeveLen: 0.14, sleeveAngle: 0.38, neckDepth: 0.18,
+            legSplit: 0.0, waistPinch: 0.18,
+            shoeHeight: 0.0, toeLength: 0.0, heelHeight: 0.0, soleThick: 0.0,
+            bagWidth: 0.0, bagHeight: 0.0, handleHeight: 0.0
+          }
+        },
+        {
+          id: 'sneaker',
+          name: 'Tênis',
+          color: '#2dd4bf', // Turquesa
+          aeCenter: [2.95, -2.55],
+          aeSpread: [0.68, 0.48],
+          aeAngle: -0.25,
+          vaeCenter: [0.82, -0.46],
+          vaeSpread: 0.43,
+          params: {
+            apparelWeight: 0, shoeWeight: 1, bagWeight: 0,
+            topWidth: 0.0, bottomWidth: 0.0, length: 0.0,
+            sleeveLen: 0.0, sleeveAngle: 0.0, neckDepth: 0.0,
+            legSplit: 0.0, waistPinch: 0.0,
+            shoeHeight: 0.26, toeLength: 0.86, heelHeight: 0.15, soleThick: 0.85,
+            bagWidth: 0.0, bagHeight: 0.0, handleHeight: 0.0
+          }
+        }
+      ];
+
+      // =========================================================================
+      // 2. GERADOR DETERMINÍSTICO DE AMOSTRAS DE TREINO POR CLASSE
+      // =========================================================================
+      function mulberry32(seed) {
+        return function () {
+          let t = (seed += 0x6d2b79f5);
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      const rand = mulberry32(42026);
+      function randNormal() {
+        const u1 = Math.max(1e-6, rand());
+        const u2 = rand();
+        return Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
+      }
+
+      // Cada classe recebe 26 pontos de amostra com coordenadas locais normalizadas
+      const SAMPLES_PER_CLASS = 26;
+      GARMENT_CLASSES.forEach((cls) => {
+        cls.samples = [];
+        for (let i = 0; i < SAMPLES_PER_CLASS; i++) {
+          // Limita raio máximo para manter clusters visualmente limpos
+          let nx = randNormal() * 0.65;
+          let ny = randNormal() * 0.65;
+          const mag = Math.hypot(nx, ny);
+          if (mag > 1.55) {
+            nx = (nx / mag) * 1.55;
+            ny = (ny / mag) * 1.55;
+          }
+          cls.samples.push({ nx, ny });
+        }
+      });
+
+      // =========================================================================
+      // 3. ESTADO GLOBAL DA APLICAÇÃO
+      // =========================================================================
+      const state = {
+        mode: 'AE',          // 'AE' ou 'VAE'
+        targetBeta: 0.0,     // Valor alvo do slider beta (0.0 a 4.0)
+        currentBeta: 0.0,    // Valor animado suavemente a 60fps
+        cursorZ: [0.0, 0.0], // Coordenada ativa no espaço latente [-4, 4]
+        cursorLocked: false, // Se true, clicar travou o ponto no mapa
+        highlightedClass: -1,
+        showPixelGrid: false,
+
+        // Estado do Truque da Reparametrização
+        reparam: {
+          active: false,
+          classIdx: 2,
+          mu: [0, 0],
+          sigma: 0.43,
+          eps: [0, 0],
+          z: [0, 0],
+          animProgress: 0
+        },
+
+        // Estado do Modo Morphing (A -> B)
+        morph: {
+          active: false,
+          pinA: [-0.82, 0.46], // Começa próximo de Calça
+          pinB: [0.0, -0.92],  // Termina próximo de Vestido
+          dragging: null       // 'A', 'B' ou null
+        },
+
+        // Estado dinâmico interpolado das 6 classes
+        liveClusters: GARMENT_CLASSES.map((c) => ({
+          mu: [...c.aeCenter],
+          sigmaX: c.aeSpread[0],
+          sigmaY: c.aeSpread[1],
+          angle: c.aeAngle,
+          cloudAlpha: 0
+        }))
+      };
+
+      // =========================================================================
+      // 4. REFERÊNCIAS DO DOM
+      // =========================================================================
+      const latentCanvas = document.getElementById('latentCanvas');
+      const latentCtx = latentCanvas.getContext('2d');
+      const latentWrapper = document.getElementById('latentCanvasWrapper');
+
+      const decoderCanvas = document.getElementById('decoderCanvas');
+      const decoderCtx = decoderCanvas.getContext('2d');
+
+      const btnModeAE = document.getElementById('btnModeAE');
+      const btnModeVAE = document.getElementById('btnModeVAE');
+      const betaSlider = document.getElementById('betaSlider');
+      const betaValueDisplay = document.getElementById('betaValueDisplay');
+      const betaZoneLabel = document.getElementById('betaZoneLabel');
+
+      const hudZ1 = document.getElementById('hudZ1');
+      const hudZ2 = document.getElementById('hudZ2');
+      const btnToggleLock = document.getElementById('btnToggleLock');
+      const lockDot = document.getElementById('lockDot');
+      const lockLabel = document.getElementById('lockLabel');
+
+      const mapModeBadge = document.getElementById('mapModeBadge');
+      const mapModeDot = document.getElementById('mapModeDot');
+      const mapModeTitle = document.getElementById('mapModeTitle');
+      const normalDistHint = document.getElementById('normalDistHint');
+
+      const decoderFrame = document.getElementById('decoderFrame');
+      const decoderStatusBox = document.getElementById('decoderStatusBox');
+      const decoderStatusIcon = document.getElementById('decoderStatusIcon');
+      const decoderStatusTitle = document.getElementById('decoderStatusTitle');
+      const decoderStatusDesc = document.getElementById('decoderStatusDesc');
+      const nearestDistText = document.getElementById('nearestDistText');
+      const compositionBars = document.getElementById('compositionBars');
+
+      const btnReparamSample = document.getElementById('btnReparamSample');
+      const reparamBox = document.getElementById('reparamBox');
+      const reparamClassName = document.getElementById('reparamClassName');
+      const reparamEquation = document.getElementById('reparamEquation');
+      const btnClearReparam = document.getElementById('btnClearReparam');
+
+      const btnToggleMorph = document.getElementById('btnToggleMorph');
+      const morphSwitchKnob = document.getElementById('morphSwitchKnob');
+      const morphCanvasHint = document.getElementById('morphCanvasHint');
+      const morphFramesGrid = document.getElementById('morphFramesGrid');
+      const morphInactiveOverlay = document.getElementById('morphInactiveOverlay');
+      const btnEnableMorphOverlay = document.getElementById('btnEnableMorphOverlay');
+      const morphPairLabel = document.getElementById('morphPairLabel');
+
+      const telemetryLossFormula = document.getElementById('telemetryLossFormula');
+      const metricRecVal = document.getElementById('metricRecVal');
+      const metricRecBar = document.getElementById('metricRecBar');
+      const metricKlVal = document.getElementById('metricKlVal');
+      const metricKlBar = document.getElementById('metricKlBar');
+      const metricContVal = document.getElementById('metricContVal');
+      const metricContBar = document.getElementById('metricContBar');
+
+      // Toast helper
+      let toastTimeout = null;
+      function showToast(msg) {
+        const banner = document.getElementById('toastBanner');
+        const text = document.getElementById('toastText');
+        text.textContent = msg;
+        banner.classList.remove('opacity-0', 'translate-y-[-8px]');
+        banner.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          banner.classList.add('opacity-0', 'translate-y-[-8px]');
+          banner.classList.remove('opacity-100', 'translate-y-0');
+        }, 2800);
+      }
+
+      // =========================================================================
+      // 5. CONSTRUÇÃO DA LEGENDA E DOS 6 MINI-CANVASES DE MORPHING
+      // =========================================================================
+      const legendContainer = document.getElementById('classLegend');
+      GARMENT_CLASSES.forEach((cls, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'px-2 py-1 rounded-lg bg-[#0b0f19] hover:bg-gray-800 border border-[#1f2937] text-[11px] font-medium text-gray-200 flex items-center gap-1.5 transition';
+        btn.innerHTML = `<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${cls.color}"></span><span>${cls.name}</span>`;
+        btn.title = `Inspecionar centróide de ${cls.name}`;
+        btn.addEventListener('click', () => {
+          const live = state.liveClusters[idx];
+          state.cursorZ = [live.mu[0], live.mu[1]];
+          state.cursorLocked = true;
+          updateLockUI();
+          showToast(`Cursor movido para ${cls.name} [${live.mu[0].toFixed(2)}, ${live.mu[1].toFixed(2)}]`);
+        });
+        legendContainer.appendChild(btn);
+      });
+
+      // Cria os 6 quadros do Morphing na faixa inferior
+      const morphStepCanvases = [];
+      const morphStepCoords = [];
+      const morphStepCards = [];
+      for (let step = 0; step < 6; step++) {
+        const t = step / 5;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'flex flex-col items-center p-1.5 rounded-xl bg-[#111827] border border-[#1f2937] hover:border-sky-400 transition group';
+        card.title = `Clique para inspecionar o passo t = ${t.toFixed(1)} no Decoder principal`;
+
+        const badge = step === 0 ? 'A (0.0)' : step === 5 ? 'B (1.0)' : `t=${t.toFixed(1)}`;
+        const badgeColor = step === 0 ? 'text-sky-400' : step === 5 ? 'text-amber-400' : 'text-gray-400';
+
+        card.innerHTML = `
+          <span class="font-mono text-[10px] font-bold ${badgeColor} mb-1">${badge}</span>
+          <canvas width="64" height="64" class="w-12 h-12 sm:w-14 sm:h-14 rounded-lg bg-[#0b0f19] border border-[#1f2937] pixelated-canvas"></canvas>
+          <span class="font-mono text-[9px] text-gray-500 mt-1 truncate w-full text-center">0.0, 0.0</span>
+        `;
+
+        const cnv = card.querySelector('canvas');
+        const coordSpan = card.querySelectorAll('span')[1];
+        morphStepCanvases.push(cnv.getContext('2d'));
+        morphStepCoords.push(coordSpan);
+        morphStepCards.push(card);
+
+        card.addEventListener('click', () => {
+          if (!state.morph.active) return;
+          const z1 = state.morph.pinA[0] + (state.morph.pinB[0] - state.morph.pinA[0]) * t;
+          const z2 = state.morph.pinA[1] + (state.morph.pinB[1] - state.morph.pinA[1]) * t;
+          state.cursorZ = [z1, z2];
+          state.cursorLocked = true;
+          updateLockUI();
+        });
+
+        morphFramesGrid.appendChild(card);
+      }
+
+      // =========================================================================
+      // 6. MATEMÁTICA DO ESPAÇO LATENTE & ATUALIZAÇÃO DOS CLUSTERS (AE <-> VAE)
+      // =========================================================================
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function clamp(val, min, max) {
+        return Math.max(min, Math.min(max, val));
+      }
+
+      function updateLiveClusters(dt) {
+        // Suaviza currentBeta em direção a targetBeta
+        const speed = 1 - Math.exp(-9 * dt);
+        state.currentBeta = lerp(state.currentBeta, state.targetBeta, speed);
+
+        const b = state.currentBeta;
+
+        GARMENT_CLASSES.forEach((cls, i) => {
+          const live = state.liveClusters[i];
+
+          if (b <= 1.0) {
+            // Transição de AE (b=0) para VAE equilibrado (b=1)
+            const t = clamp(b, 0, 1);
+            const ease = t * t * (3 - 2 * t); // smoothstep
+            live.mu[0] = lerp(cls.aeCenter[0], cls.vaeCenter[0], ease);
+            live.mu[1] = lerp(cls.aeCenter[1], cls.vaeCenter[1], ease);
+            live.sigmaX = lerp(cls.aeSpread[0], cls.vaeSpread, ease);
+            live.sigmaY = lerp(cls.aeSpread[1], cls.vaeSpread, ease);
+            live.angle = lerp(cls.aeAngle, 0, ease);
+            live.cloudAlpha = ease;
+          } else {
+            // Transição de VAE equilibrado (b=1) para Colapso Posterior (b=4)
+            // Todos os centróides μ convergem para (0,0) e σ expande para 1.0
+            const t = clamp((b - 1.0) / 3.0, 0, 1);
+            const collapseEase = Math.pow(t, 0.85);
+            live.mu[0] = lerp(cls.vaeCenter[0], 0.0, collapseEase);
+            live.mu[1] = lerp(cls.vaeCenter[1], 0.0, collapseEase);
+            const targetSigma = lerp(cls.vaeSpread, 1.0, collapseEase);
+            live.sigmaX = targetSigma;
+            live.sigmaY = targetSigma;
+            live.angle = 0;
+            live.cloudAlpha = 1.0;
+          }
+        });
+
+        // Atualiza posição dos pinos de Morphing se o usuário não estiver arrastando
+        if (state.morph.active && !state.morph.dragging && state.morph.presetPair) {
+          const [idxA, idxB] = state.morph.presetPair;
+          const muA = state.liveClusters[idxA].mu;
+          const muB = state.liveClusters[idxB].mu;
+          state.morph.pinA[0] = lerp(state.morph.pinA[0], muA[0], speed);
+          state.morph.pinA[1] = lerp(state.morph.pinA[1], muA[1], speed);
+          state.morph.pinB[0] = lerp(state.morph.pinB[0], muB[0], speed);
+          state.morph.pinB[1] = lerp(state.morph.pinB[1], muB[1], speed);
+        }
+
+        // Anima vetor de reparametrização se ativo
+        if (state.reparam.active) {
+          state.reparam.animProgress = Math.min(1, state.reparam.animProgress + dt * 2.6);
+        }
+      }
+
+      // Avalia a densidade latente e os pesos de mistura para qualquer ponto (z1, z2)
+      function evaluateLatentPoint(z1, z2) {
+        const b = state.currentBeta;
+        const rawWeights = [];
+        let maxDensity = 0;
+        let minNormDist = Infinity;
+
+        GARMENT_CLASSES.forEach((cls, i) => {
+          const live = state.liveClusters[i];
+          const dx = z1 - live.mu[0];
+          const dy = z2 - live.mu[1];
+
+          // Rotaciona coordenadas no referencial do cluster (importante para elipses do AE)
+          const cosA = Math.cos(-live.angle);
+          const sinA = Math.sin(-live.angle);
+          const rx = dx * cosA - dy * sinA;
+          const ry = dx * sinA + dy * cosA;
+
+          const normDist = Math.hypot(rx / live.sigmaX, ry / live.sigmaY);
+          if (normDist < minNormDist) minNormDist = normDist;
+
+          // Largura do kernel de interpolação cresce conforme o espaço se torna contínuo (VAE)
+          const kernelScale = lerp(0.75, 1.35, clamp(b, 0, 1));
+          const density = Math.exp(-0.5 * Math.pow(normDist / kernelScale, 2));
+          if (density > maxDensity) maxDensity = density;
+
+          rawWeights.push(density + 1e-5);
+        });
+
+        // Se beta > 1.5, os clusters se sobrepõem no centro e as probabilidades se equalizam (colapso posterior)
+        const collapseFactor = clamp((b - 1.4) / 2.2, 0, 1);
+
+        const sumW = rawWeights.reduce((acc, v) => acc + v, 0);
+        const weights = rawWeights.map((w) => {
+          const semanticW = w / sumW;
+          return lerp(semanticW, 1 / GARMENT_CLASSES.length, collapseFactor * 0.88);
+        });
+
+        // Calcula fator de "Zona Vazia / Falha de Continuidade" (forte no AE, ausente dentro de N(0,I) no VAE)
+        const radialDist = Math.hypot(z1, z2);
+        let voidFactor = 0;
+        if (b < 0.65) {
+          // No AE, qualquer ponto fora do suporte apertado dos pontos treinados gera artefatos
+          const aeStrength = 1 - b / 0.65;
+          const outsideCluster = clamp((minNormDist - 1.15) / 1.1, 0, 1);
+          voidFactor = aeStrength * outsideCluster;
+        } else {
+          // No VAE, fora de 2.4 desvios padrão de N(0,I) a geração também degrada levemente
+          voidFactor = clamp((radialDist - 2.35) / 1.4, 0, 1) * 0.75;
+        }
+
+        // Interpola todos os parâmetros geométricos das 6 peças
+        const blendedParams = {};
+        const paramKeys = Object.keys(GARMENT_CLASSES[0].params);
+        paramKeys.forEach((key) => {
+          let acc = 0;
+          GARMENT_CLASSES.forEach((cls, idx) => {
+            acc += cls.params[key] * weights[idx];
+          });
+          blendedParams[key] = acc;
+        });
+
+        return {
+          weights,
+          params: blendedParams,
+          minNormDist,
+          voidFactor,
+          collapseFactor
+        };
+      }
+
+      // =========================================================================
+      // 7. SINTETIZADOR PROCEDURAL DE ROUPAS 64x64 ("MÁQUINA DE COSTURA DE BRIAN")
+      // =========================================================================
+      function renderGarmentToCanvas(ctx, evalResult, seedOffset = 0) {
+        const W = 64;
+        const H = 64;
+        const { params, voidFactor, collapseFactor } = evalResult;
+
+        ctx.save();
+        ctx.clearRect(0, 0, W, H);
+
+        // Fundo escuro típico do Fashion-MNIST invertido/contrastado
+        ctx.fillStyle = '#070a12';
+        ctx.fillRect(0, 0, W, H);
+
+        // Sutil grade de referência interna
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.06)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(2.5, 2.5, W - 5, H - 5);
+
+        // Normaliza pesos de categoria para transparência limpa
+        const wApp = params.apparelWeight;
+        const wShoe = params.shoeWeight;
+        const wBag = params.bagWeight;
+        const maxCat = Math.max(wApp, wShoe, wBag, 0.001);
+
+        // ---------------------------------------------------------------------
+        // CAMADA A: VESTUÁRIO (CAMISETA, CALÇA, VESTIDO)
+        // ---------------------------------------------------------------------
+        if (wApp > 0.04) {
+          ctx.save();
+          ctx.globalAlpha = clamp(Math.pow(wApp / maxCat, 0.75), 0, 1);
+
+          const cx = 32;
+          const totalH = params.length * 50;
+          const yTop = 32 - totalH * 0.5;
+          const yBot = 32 + totalH * 0.5;
+          const wTop = params.topWidth * 23;
+          const wWaist = wTop * (1 - params.waistPinch);
+          const wBot = params.bottomWidth * 24;
+          const yWaist = yTop + totalH * 0.42;
+
+          // Gradiente vertical de tecido (cinza claro iluminado -> cinza médio)
+          const grad = ctx.createLinearGradient(0, yTop, 0, yBot);
+          grad.addColorStop(0, '#f1f5f9');
+          grad.addColorStop(0.55, '#cbd5e1');
+          grad.addColorStop(1, '#94a3b8');
+          ctx.fillStyle = grad;
+
+          // Mangas (Camiseta / Vestido)
+          if (params.sleeveLen > 0.02) {
+            const sLen = params.sleeveLen * 25;
+            const sDrop = sLen * params.sleeveAngle;
+            const sThick = 7.5 + params.sleeveLen * 6;
+
+            // Manga esquerda
+            ctx.beginPath();
+            ctx.moveTo(cx - wTop + 1, yTop + 1);
+            ctx.lineTo(cx - wTop - sLen, yTop + sDrop);
+            ctx.lineTo(cx - wTop - sLen + 2.5, yTop + sDrop + sThick);
+            ctx.lineTo(cx - wTop + 1, yTop + sThick + 2);
+            ctx.closePath();
+            ctx.fill();
+
+            // Manga direita
+            ctx.beginPath();
+            ctx.moveTo(cx + wTop - 1, yTop + 1);
+            ctx.lineTo(cx + wTop + sLen, yTop + sDrop);
+            ctx.lineTo(cx + wTop + sLen - 2.5, yTop + sDrop + sThick);
+            ctx.lineTo(cx + wTop - 1, yTop + sThick + 2);
+            ctx.closePath();
+            ctx.fill();
+          }
+
+          // Corpo principal (com ou sem abertura de pernas para Calça)
+          const split = params.legSplit;
+          if (split < 0.05) {
+            // Peça inteira (Camiseta ou Vestido)
+            ctx.beginPath();
+            ctx.moveTo(cx - wTop, yTop);
+            ctx.lineTo(cx + wTop, yTop);
+            ctx.lineTo(cx + wWaist, yWaist);
+            ctx.lineTo(cx + wBot, yBot);
+            ctx.lineTo(cx - wBot, yBot);
+            ctx.lineTo(cx - wWaist, yWaist);
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            // Transição suave para Calça (gancho / divisão das pernas)
+            const yCrotch = lerp(yBot, yTop + totalH * 0.36, split);
+            const innerGap = split * 2.5;
+
+            ctx.beginPath();
+            ctx.moveTo(cx - wTop, yTop);
+            ctx.lineTo(cx + wTop, yTop);
+            ctx.lineTo(cx + wWaist, yWaist);
+            ctx.lineTo(cx + wBot, yBot);
+            ctx.lineTo(cx + innerGap, yBot);
+            ctx.lineTo(cx, yCrotch);
+            ctx.lineTo(cx - innerGap, yBot);
+            ctx.lineTo(cx - wBot, yBot);
+            ctx.lineTo(cx - wWaist, yWaist);
+            ctx.closePath();
+            ctx.fill();
+
+            // Detalhe de cós e costura frontal da calça
+            if (split > 0.4) {
+              ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+              ctx.fillRect(cx - wTop + 1, yTop + 2.5, (wTop - 1) * 2, 1.5);
+              ctx.fillRect(cx - 0.5, yTop + 4, 1, yCrotch - yTop - 5);
+            }
+          }
+
+          // Recorte da gola (Camiseta / Vestido)
+          if (params.neckDepth > 0.02) {
+            ctx.fillStyle = '#070a12';
+            ctx.beginPath();
+            ctx.ellipse(cx, yTop, wTop * 0.42, params.neckDepth * 24, 0, 0, Math.PI);
+            ctx.fill();
+          }
+
+          // Sombreamento sutil de dobras verticais
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+          ctx.fillRect(cx - wWaist * 0.48, yWaist, 1.2, (yBot - yWaist) * 0.85);
+          ctx.fillRect(cx + wWaist * 0.48 - 1.2, yWaist, 1.2, (yBot - yWaist) * 0.85);
+
+          ctx.restore();
+        }
+
+        // ---------------------------------------------------------------------
+        // CAMADA B: CALÇADOS (BOTA, TÊNIS)
+        // ---------------------------------------------------------------------
+        if (wShoe > 0.04) {
+          ctx.save();
+          ctx.globalAlpha = clamp(Math.pow(wShoe / maxCat, 0.75), 0, 1);
+
+          const ySole = 52;
+          const soleH = 2.5 + params.soleThick * 3.2;
+          const heelH = params.heelHeight * 6.5;
+          const xBack = 14;
+          const xAnkleFront = 30;
+          const xToe = 37 + params.toeLength * 18;
+          const yShaftTop = ySole - soleH - params.shoeHeight * 32;
+          const yInstep = ySole - soleH - 7.5;
+
+          const grad = ctx.createLinearGradient(0, yShaftTop, 0, ySole);
+          grad.addColorStop(0, '#f8fafc');
+          grad.addColorStop(0.7, '#cbd5e1');
+          grad.addColorStop(1, '#64748b');
+          ctx.fillStyle = grad;
+
+          // Cabedal do calçado (cano + peito do pé + bico)
+          ctx.beginPath();
+          ctx.moveTo(xBack, yShaftTop);
+          ctx.lineTo(xAnkleFront, yShaftTop + 1.5);
+          ctx.quadraticCurveTo(xAnkleFront + 3, yInstep - 2, xToe - 4, yInstep);
+          ctx.quadraticCurveTo(xToe + 2, yInstep, xToe, ySole - soleH);
+          ctx.lineTo(xBack, ySole - soleH);
+          ctx.closePath();
+          ctx.fill();
+
+          // Sola e Salto
+          ctx.fillStyle = '#e2e8f0';
+          // Salto traseiro (mais alto na bota)
+          ctx.fillRect(xBack, ySole - soleH, 10, soleH + heelH * 0.45);
+          // Sola frontal
+          ctx.fillRect(xBack + 9, ySole - soleH, xToe - xBack - 9, soleH);
+
+          // Linha de entressola esportiva (Tênis) ou dobra do cano (Bota)
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+          ctx.fillRect(xBack + 1, ySole - soleH - 1, xToe - xBack - 2, 1.2);
+
+          // Cadarços no peito do pé
+          if (params.toeLength > 0.6) {
+            ctx.fillStyle = '#0f172a';
+            for (let k = 0; k < 3; k++) {
+              ctx.fillRect(xAnkleFront + 2 + k * 3.5, yInstep - 1.5 + k * 0.8, 2, 1.2);
+            }
+          }
+
+          ctx.restore();
+        }
+
+        // ---------------------------------------------------------------------
+        // CAMADA C: BOLSAS (BOLSA DE MÃO / TOTE)
+        // ---------------------------------------------------------------------
+        if (wBag > 0.04) {
+          ctx.save();
+          ctx.globalAlpha = clamp(Math.pow(wBag / maxCat, 0.75), 0, 1);
+
+          const cx = 32;
+          const bw = params.bagWidth * 44;
+          const bh = params.bagHeight * 36;
+          const bx = cx - bw * 0.5;
+          const by = 37 - bh * 0.5;
+          const handleR = params.handleHeight * 11;
+
+          // Alça superior arqueada
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(cx, by + 1, handleR, Math.PI, 0, false);
+          ctx.stroke();
+
+          // Corpo da bolsa com cantos arredondados
+          const grad = ctx.createLinearGradient(0, by, 0, by + bh);
+          grad.addColorStop(0, '#f1f5f9');
+          grad.addColorStop(1, '#94a3b8');
+          ctx.fillStyle = grad;
+
+          ctx.beginPath();
+          ctx.roundRect(bx, by, bw, bh, 4);
+          ctx.fill();
+
+          // Aba superior e fecho metálico
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(bx + 2, by + bh * 0.34);
+          ctx.lineTo(bx + bw - 2, by + bh * 0.34);
+          ctx.stroke();
+
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(cx - 2, by + bh * 0.34 - 2, 4, 4);
+
+          ctx.restore();
+        }
+
+        // ---------------------------------------------------------------------
+        // PÓS-PROCESSAMENTO DE PIXELS: ARTEFATOS DO AE OU BORRÃO DO COLAPSO KL
+        // ---------------------------------------------------------------------
+        if (voidFactor > 0.08 || collapseFactor > 0.08) {
+          const imgData = ctx.getImageData(0, 0, W, H);
+          const data = imgData.data;
+
+          // 1. Efeito de Colapso Posterior (beta alto -> borrado genérico cinzento)
+          if (collapseFactor > 0.08) {
+            const copy = new Uint8ClampedArray(data);
+            const radius = Math.ceil(collapseFactor * 3);
+            for (let y = 1; y < H - 1; y++) {
+              for (let x = 1; x < W - 1; x++) {
+                let r = 0, g = 0, b = 0, cnt = 0;
+                for (let dy = -radius; dy <= radius; dy++) {
+                  const ny = clamp(y + dy, 0, H - 1);
+                  for (let dx = -radius; dx <= radius; dx++) {
+                    const nx = clamp(x + dx, 0, W - 1);
+                    const p = (ny * W + nx) * 4;
+                    r += copy[p];
+                    g += copy[p + 1];
+                    b += copy[p + 2];
+                    cnt++;
+                  }
+                }
+                const idx = (y * W + x) * 4;
+                const avg = (r + g + b) / (3 * cnt);
+                // Reduz contraste (silhueta cinzenta genérica)
+                const washed = lerp(avg, 78, collapseFactor * 0.48);
+                data[idx] = washed;
+                data[idx + 1] = washed + 3;
+                data[idx + 2] = washed + 8;
+              }
+            }
+          }
+
+          // 2. Efeito de Falha de Continuidade / Zona Vazia no AE (artefatos de tabuleiro & rasgos)
+          if (voidFactor > 0.08) {
+            const copy = new Uint8ClampedArray(data);
+            for (let y = 0; y < H; y++) {
+              // Hash determinístico por linha para simular deslocamento de Conv2DTranspose
+              const lineHash = Math.sin(y * 12.9898 + seedOffset * 7.13) * 43758.5453;
+              const lineFrac = lineHash - Math.floor(lineHash);
+              const shiftX = lineFrac < voidFactor * 0.65
+                ? Math.round((lineFrac - 0.3) * 26 * voidFactor)
+                : 0;
+
+              for (let x = 0; x < W; x++) {
+                const srcX = clamp(x + shiftX, 0, W - 1);
+                const srcIdx = (y * W + srcX) * 4;
+                const dstIdx = (y * W + x) * 4;
+
+                let r = copy[srcIdx];
+                let g = copy[srcIdx + 1];
+                let b = copy[srcIdx + 2];
+
+                // Artefato clássico de checkerboard (xadrez) de decoders não-regularizados
+                const checker = ((x >> 1) + (y >> 1)) % 2 === 0 ? 1 : -1;
+                const pxHash = Math.sin(x * 78.233 + y * 37.719 + seedOffset) * 19341.23;
+                const noise = pxHash - Math.floor(pxHash);
+
+                if (noise < voidFactor * 0.42) {
+                  const spike = noise > voidFactor * 0.22 ? 155 * voidFactor : 12;
+                  r = spike;
+                  g = spike * 0.85;
+                  b = spike * 0.95;
+                } else {
+                  r = clamp(r + checker * 48 * voidFactor, 7, 250);
+                  g = clamp(g + checker * 42 * voidFactor, 10, 250);
+                  b = clamp(b + checker * 52 * voidFactor, 18, 250);
+                }
+
+                data[dstIdx] = r;
+                data[dstIdx + 1] = g;
+                data[dstIdx + 2] = b;
+              }
+            }
+          }
+
+          ctx.putImageData(imgData, 0, 0);
+        }
+
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // 8. RENDERIZAÇÃO DO CANVAS DO ESPAÇO LATENTE 2D (60FPS)
+      // =========================================================================
+      const DOMAIN_HALF = 4.2; // Domínio matemático [-4.2, +4.2]
+
+      function mathToScreen(z1, z2, width, height) {
+        const size = Math.min(width, height);
+        const cx = width * 0.5;
+        const cy = height * 0.5;
+        const scale = (size * 0.46) / DOMAIN_HALF;
+        return [cx + z1 * scale, cy - z2 * scale, scale];
+      }
+
+      function screenToMath(px, py, width, height) {
+        const size = Math.min(width, height);
+        const cx = width * 0.5;
+        const cy = height * 0.5;
+        const scale = (size * 0.46) / DOMAIN_HALF;
+        const z1 = clamp((px - cx) / scale, -DOMAIN_HALF, DOMAIN_HALF);
+        const z2 = clamp((cy - py) / scale, -DOMAIN_HALF, DOMAIN_HALF);
+        return [z1, z2];
+      }
+
+      function renderLatentSpace() {
+        const rect = latentWrapper.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        const w = Math.max(100, Math.floor(rect.width));
+        const h = Math.max(100, Math.floor(rect.height));
+
+        if (latentCanvas.width !== w * dpr || latentCanvas.height !== h * dpr) {
+          latentCanvas.width = w * dpr;
+          latentCanvas.height = h * dpr;
+        }
+
+        const ctx = latentCtx;
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        // Fundo profundo
+        ctx.fillStyle = '#0b0f19';
+        ctx.fillRect(0, 0, w, h);
+
+        const [ox, oy, scale] = mathToScreen(0, 0, w, h);
+
+        // 1. Grade cartesiana sutil (-4 a +4)
+        ctx.lineWidth = 1;
+        for (let i = -4; i <= 4; i++) {
+          const [gx] = mathToScreen(i, 0, w, h);
+          const [, gy] = mathToScreen(0, i, w, h);
+          ctx.strokeStyle = i === 0 ? 'rgba(148, 163, 184, 0.28)' : 'rgba(31, 41, 55, 0.75)';
+          ctx.beginPath();
+          ctx.moveTo(gx, 0);
+          ctx.lineTo(gx, h);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(0, gy);
+          ctx.lineTo(w, gy);
+          ctx.stroke();
+
+          // Números nos eixos
+          if (i !== 0 && Math.abs(i) <= 3) {
+            ctx.fillStyle = '#4b5563';
+            ctx.font = '10px "JetBrains Mono", monospace';
+            ctx.fillText(i.toString(), gx + 3, oy + 12);
+            ctx.fillText(i.toString(), ox + 5, gy - 3);
+          }
+        }
+
+        // 2. Círculos da Distribuição Normal Padrão N(0, I) (visíveis conforme beta > 0)
+        const normalAlpha = clamp(state.currentBeta * 1.15, 0, 1);
+        if (normalAlpha > 0.02) {
+          ctx.save();
+          // Aura central suave de N(0, I)
+          const radGrad = ctx.createRadialGradient(ox, oy, 0, ox, oy, 2.2 * scale);
+          radGrad.addColorStop(0, `rgba(16, 185, 129, ${0.10 * normalAlpha})`);
+          radGrad.addColorStop(0.5, `rgba(56, 189, 248, ${0.05 * normalAlpha})`);
+          radGrad.addColorStop(1, 'rgba(11, 15, 25, 0)');
+          ctx.fillStyle = radGrad;
+          ctx.beginPath();
+          ctx.arc(ox, oy, 2.2 * scale, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Círculo 1σ (raio = 1.0)
+          ctx.strokeStyle = `rgba(16, 185, 129, ${0.65 * normalAlpha})`;
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.arc(ox, oy, 1.0 * scale, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Círculo 2σ (raio = 2.0)
+          ctx.strokeStyle = `rgba(56, 189, 248, ${0.32 * normalAlpha})`;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(ox, oy, 2.0 * scale, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Rótulos N(0, I)
+          ctx.fillStyle = `rgba(52, 211, 153, ${0.85 * normalAlpha})`;
+          ctx.font = '600 10px "JetBrains Mono", monospace';
+          ctx.fillText('1σ • N(0,I)', ox + 0.72 * scale, oy - 0.72 * scale);
+          ctx.fillStyle = `rgba(56, 189, 248, ${0.6 * normalAlpha})`;
+          ctx.fillText('2σ', ox + 1.44 * scale, oy - 1.44 * scale);
+          ctx.restore();
+        } else {
+          // No modo AE puro, destaca os grandes "buracos vazios" no centro
+          ctx.save();
+          ctx.strokeStyle = 'rgba(244, 63, 94, 0.25)';
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.arc(ox, oy, 1.35 * scale, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = 'rgba(244, 63, 94, 0.55)';
+          ctx.font = '600 10px "Inter", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('ZONA VAZIA (Buraco Latente)', ox, oy - 6);
+          ctx.fillText('Sem amostras treinadas aqui', ox, oy + 8);
+          ctx.textAlign = 'left';
+          ctx.restore();
+        }
+
+        // 3. Nuvens Gaussianas Translúcidas (VAE) & Pontos de Amostra
+        GARMENT_CLASSES.forEach((cls, idx) => {
+          const live = state.liveClusters[idx];
+          const [cx, cy] = mathToScreen(live.mu[0], live.mu[1], w, h);
+
+          // Nuvem Gaussiana translúcida (só no VAE)
+          if (live.cloudAlpha > 0.02) {
+            const radiusPx = live.sigmaX * scale * 1.85;
+            const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, radiusPx);
+            grad.addColorStop(0, hexToRgba(cls.color, 0.34 * live.cloudAlpha));
+            grad.addColorStop(0.55, hexToRgba(cls.color, 0.14 * live.cloudAlpha));
+            grad.addColorStop(1, hexToRgba(cls.color, 0.0));
+
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(cx, cy, radiusPx, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Contorno 1σ da nuvem da classe
+            ctx.strokeStyle = hexToRgba(cls.color, 0.35 * live.cloudAlpha);
+            ctx.lineWidth = 1;
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.arc(cx, cy, live.sigmaX * scale, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+
+          // Pontos individuais das peças treinadas
+          const cosA = Math.cos(live.angle);
+          const sinA = Math.sin(live.angle);
+          ctx.fillStyle = hexToRgba(cls.color, lerp(0.88, 0.58, live.cloudAlpha));
+
+          cls.samples.forEach((s) => {
+            const lx = s.nx * live.sigmaX;
+            const ly = s.ny * live.sigmaY;
+            const pz1 = live.mu[0] + lx * cosA - ly * sinA;
+            const pz2 = live.mu[1] + lx * sinA + ly * cosA;
+            const [sx, sy] = mathToScreen(pz1, pz2, w, h);
+
+            ctx.beginPath();
+            ctx.arc(sx, sy, live.cloudAlpha > 0.5 ? 2.4 : 3.0, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          // Rótulo do centróide μ (quando não estiver totalmente colapsado no centro)
+          const collapseFactor = clamp((state.currentBeta - 1.5) / 2.2, 0, 1);
+          if (collapseFactor < 0.85) {
+            ctx.save();
+            ctx.globalAlpha = 1 - collapseFactor * 0.9;
+            ctx.fillStyle = '#0b0f19';
+            ctx.strokeStyle = cls.color;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.font = '700 11px "Inter", sans-serif';
+            const labelW = ctx.measureText(cls.name).width + 10;
+            ctx.fillStyle = 'rgba(11, 15, 25, 0.82)';
+            ctx.beginPath();
+            ctx.roundRect(cx - labelW * 0.5, cy - 22, labelW, 16, 5);
+            ctx.fill();
+
+            ctx.fillStyle = cls.color;
+            ctx.textAlign = 'center';
+            ctx.fillText(cls.name, cx, cy - 10);
+            ctx.restore();
+          } else if (idx === 0) {
+            // Rótulo único de Colapso Posterior no centro
+            ctx.save();
+            ctx.fillStyle = 'rgba(245, 158, 11, 0.9)';
+            ctx.font = '700 11px "Inter", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('Colapso Posterior: Todos os μ → (0,0)', ox, oy - 24);
+            ctx.restore();
+          }
+        });
+
+        // 4. Visualização do Truque da Reparametrização (z = μ + σ ⊙ ε)
+        if (state.reparam.active) {
+          const rep = state.reparam;
+          const cls = GARMENT_CLASSES[rep.classIdx];
+          const p = rep.animProgress;
+          const [mx, my] = mathToScreen(rep.mu[0], rep.mu[1], w, h);
+          const [zx, zy] = mathToScreen(rep.z[0], rep.z[1], w, h);
+
+          const curMx = lerp(ox, mx, clamp(p * 2, 0, 1));
+          const curMy = lerp(oy, my, clamp(p * 2, 0, 1));
+
+          // Vetor da origem até μ
+          drawArrow(ctx, ox, oy, curMx, curMy, '#38bdf8', 2.2);
+
+          if (p > 0.45) {
+            const p2 = clamp((p - 0.45) / 0.55, 0, 1);
+            // Halo de desvio padrão σ ao redor de μ
+            ctx.save();
+            ctx.strokeStyle = hexToRgba(cls.color, 0.85);
+            ctx.lineWidth = 2;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.arc(mx, my, rep.sigma * scale, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
+            // Vetor estocástico σ·ε de μ até z
+            const curZx = lerp(mx, zx, p2);
+            const curZy = lerp(my, zy, p2);
+            drawArrow(ctx, mx, my, curZx, curZy, '#10b981', 2.4);
+
+            // Rótulos matemáticos no canvas
+            ctx.font = '700 11px "JetBrains Mono", monospace';
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillText('μ', (ox + mx) * 0.5 + 6, (oy + my) * 0.5 - 6);
+
+            ctx.fillStyle = '#10b981';
+            ctx.fillText('σ·ε', (mx + zx) * 0.5 + 6, (my + zy) * 0.5 - 6);
+          }
+        }
+
+        // 5. Trajetória de Morphing (A -> B com 6 passos intermediários)
+        if (state.morph.active) {
+          const [ax, ay] = mathToScreen(state.morph.pinA[0], state.morph.pinA[1], w, h);
+          const [bx, by] = mathToScreen(state.morph.pinB[0], state.morph.pinB[1], w, h);
+
+          // Linha tracejada brilhante entre A e B
+          ctx.save();
+          ctx.strokeStyle = 'rgba(248, 250, 252, 0.75)';
+          ctx.lineWidth = 2.2;
+          ctx.setLineDash([6, 5]);
+          ctx.beginPath();
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(bx, by);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // 6 nós intermediários
+          for (let step = 0; step < 6; step++) {
+            const t = step / 5;
+            const sx = lerp(ax, bx, t);
+            const sy = lerp(ay, by, t);
+
+            if (step > 0 && step < 5) {
+              ctx.fillStyle = '#0b0f19';
+              ctx.strokeStyle = '#38bdf8';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.arc(sx, sy, 4.5, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            }
+          }
+
+          // Pino A (Ciano)
+          drawMorphPin(ctx, ax, ay, 'A', '#38bdf8');
+          // Pino B (Âmbar)
+          drawMorphPin(ctx, bx, by, 'B', '#f59e0b');
+          ctx.restore();
+        }
+
+        // 6. Mira Ativa do Decoder (Cursor z)
+        const [cx, cy] = mathToScreen(state.cursorZ[0], state.cursorZ[1], w, h);
+        ctx.save();
+        // Anel externo pulsante
+        const pulse = 11 + Math.sin(performance.now() * 0.006) * 2;
+        ctx.strokeStyle = state.cursorLocked ? '#f59e0b' : '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, pulse, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Ponto central
+        ctx.fillStyle = state.cursorLocked ? '#f59e0b' : '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.restore();
+      }
+
+      function drawArrow(ctx, x1, y1, x2, y2, color, width) {
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        const len = Math.hypot(x2 - x1, y2 - y1);
+        if (len < 4) return;
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        const head = 8;
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - head * Math.cos(angle - Math.PI / 6), y2 - head * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x2 - head * Math.cos(angle + Math.PI / 6), y2 - head * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawMorphPin(ctx, x, y, label, color) {
+        ctx.save();
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(x, y, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        ctx.strokeStyle = '#0b0f19';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#0b0f19';
+        ctx.font = '800 12px "Inter", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, x, y + 0.5);
+        ctx.restore();
+      }
+
+      function hexToRgba(hex, alpha) {
+        const clean = hex.replace('#', '');
+        const r = parseInt(clean.substring(0, 2), 16);
+        const g = parseInt(clean.substring(2, 4), 16);
+        const b = parseInt(clean.substring(4, 6), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      }
+
+      // =========================================================================
+      // 9. ATUALIZAÇÃO DA UI DO DECODER, TELEMETRIA E MORPHING
+      // =========================================================================
+      function updateDecoderAndTelemetry() {
+        const [z1, z2] = state.cursorZ;
+        hudZ1.textContent = z1.toFixed(2);
+        hudZ2.textContent = z2.toFixed(2);
+
+        const evalRes = evaluateLatentPoint(z1, z2);
+        renderGarmentToCanvas(decoderCtx, evalRes, Math.round((z1 + z2) * 100));
+
+        nearestDistText.textContent = `d_norm = ${evalRes.minNormDist.toFixed(2)}`;
+
+        // Atualiza caixa de status do Decoder
+        if (evalRes.collapseFactor > 0.52) {
+          decoderFrame.className = 'w-40 h-40 sm:w-44 sm:h-44 rounded-2xl bg-[#0b0f19] border-2 border-amber-500/70 p-2 shadow-inner flex items-center justify-center relative overflow-hidden transition-colors duration-200';
+          decoderStatusBox.className = 'p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/40 text-amber-300 transition-all';
+          decoderStatusIcon.textContent = '🌫';
+          decoderStatusTitle.textContent = 'Colapso Posterior (β muito alto)';
+          decoderStatusDesc.textContent = 'Todas as nuvens colapsaram em (0,0). Brian costura uma média cinzenta borrada e genérica.';
+        } else if (evalRes.voidFactor > 0.35) {
+          decoderFrame.className = 'w-40 h-40 sm:w-44 sm:h-44 rounded-2xl bg-[#0b0f19] border-2 border-rose-500/70 p-2 shadow-inner flex items-center justify-center relative overflow-hidden transition-colors duration-200';
+          decoderStatusBox.className = 'p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/40 text-rose-300 transition-all';
+          decoderStatusIcon.textContent = '⚠';
+          decoderStatusTitle.textContent = 'Zona Vazia / Falha de Continuidade';
+          decoderStatusDesc.textContent = 'Buraco sem amostras no mapa. O Decoder não aprendeu esta região e gera artefatos.';
+        } else {
+          decoderFrame.className = 'w-40 h-40 sm:w-44 sm:h-44 rounded-2xl bg-[#0b0f19] border-2 border-emerald-500/60 p-2 shadow-inner flex items-center justify-center relative overflow-hidden transition-colors duration-200';
+          decoderStatusBox.className = 'p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/35 text-emerald-300 transition-all';
+          decoderStatusIcon.textContent = '✓';
+          decoderStatusTitle.textContent = state.currentBeta >= 0.5
+            ? 'Geração Contínua N(0, I)'
+            : 'Reconstrução Próxima ao Treino';
+          decoderStatusDesc.textContent = state.currentBeta >= 0.5
+            ? 'Vizinhança regularizada! O Decoder interpola formas válidas de forma suave e sem buracos.'
+            : 'Ponto próximo de um cluster original, mas basta afastar um pouco para cair em um buraco.';
+        }
+
+        // Top 3 classes na composição latente
+        const ranked = GARMENT_CLASSES.map((cls, i) => ({
+          name: cls.name,
+          color: cls.color,
+          pct: evalRes.weights[i] * 100
+        })).sort((a, b) => b.pct - a.pct).slice(0, 3);
+
+        compositionBars.innerHTML = ranked.map((item) => `
+          <div class="flex items-center gap-2 text-[11px]">
+            <span class="w-16 truncate text-gray-300 font-medium">${item.name}</span>
+            <div class="flex-1 h-1.5 rounded-full bg-[#111827] overflow-hidden">
+              <div class="h-full rounded-full" style="width: ${item.pct.toFixed(0)}%; background: ${item.color};"></div>
+            </div>
+            <span class="font-mono text-[10px] text-gray-400 w-8 text-right">${item.pct.toFixed(0)}%</span>
+          </div>
+        `).join('');
+
+        // Atualiza Telemetria Matemática Global com base em currentBeta
+        const b = state.currentBeta;
+        telemetryLossFormula.textContent = `L = L_rec + ${b.toFixed(2)} · D_KL`;
+
+        // 1. Perda de Reconstrução (baixa até beta ~1.2, sobe com colapso posterior)
+        const recLoss = 0.08 + Math.pow(Math.max(0, b - 0.8), 1.45) * 0.24;
+        const recPct = clamp((recLoss / 1.1) * 100, 8, 98);
+        const recNote = b > 2.3 ? 'Alta (Imagem Borrada)' : b > 0.6 ? 'Baixa (Boa Nitidez)' : 'Mínima (Overfit Pontual)';
+        metricRecVal.textContent = `${recLoss.toFixed(2)} (${recNote})`;
+        metricRecBar.style.width = `${recPct.toFixed(0)}%`;
+        metricRecBar.className = `h-full rounded-full transition-all duration-200 ${b > 2.3 ? 'bg-amber-400' : 'bg-sky-400'}`;
+
+        // 2. Divergência KL (alta quando b ~ 0, cai exponencialmente com beta)
+        const klVal = 8.6 * Math.exp(-1.15 * b);
+        const klPct = clamp((klVal / 9.0) * 100, 3, 96);
+        const klNote = b < 0.35 ? 'Muito Alta (Caos)' : b <= 1.6 ? 'Equilibrada N(0,I)' : 'Colapsada (≈ 0)';
+        metricKlVal.textContent = `${klVal.toFixed(2)} (${klNote})`;
+        metricKlBar.style.width = `${klPct.toFixed(0)}%`;
+        metricKlBar.className = `h-full rounded-full transition-all duration-200 ${b < 0.35 ? 'bg-rose-400' : 'bg-emerald-400'}`;
+
+        // 3. Qualidade de Continuidade (baixa no AE, pico em beta ~ 1.0)
+        let contScore = 0;
+        if (b <= 1.0) {
+          contScore = lerp(22, 95, b);
+        } else {
+          // Acima de 1.0 continua suave, mas perde diversidade informativa
+          contScore = lerp(95, 78, clamp((b - 1.0) / 3.0, 0, 1));
+        }
+        const contNote = b < 0.35 ? 'Baixa (Cheio de Buracos)' : b <= 1.8 ? 'Excelente (Sem Buracos)' : 'Suave, mas Genérica';
+        metricContVal.textContent = `${Math.round(contScore)}% (${contNote})`;
+        metricContBar.style.width = `${Math.round(contScore)}%`;
+        metricContBar.className = `h-full rounded-full transition-all duration-200 ${b < 0.35 ? 'bg-rose-400' : b <= 1.8 ? 'bg-emerald-400' : 'bg-amber-400'}`;
+
+        // Atualiza os 6 quadros do Morphing
+        for (let step = 0; step < 6; step++) {
+          const t = step / 5;
+          const mz1 = lerp(state.morph.pinA[0], state.morph.pinB[0], t);
+          const mz2 = lerp(state.morph.pinA[1], state.morph.pinB[1], t);
+          const stepEval = evaluateLatentPoint(mz1, mz2);
+          renderGarmentToCanvas(morphStepCanvases[step], stepEval, step * 31 + 7);
+          morphStepCoords[step].textContent = `${mz1.toFixed(1)}, ${mz2.toFixed(1)}`;
+
+          // Destaca borda vermelha se o passo intermediário cair em um buraco do AE
+          if (state.morph.active && stepEval.voidFactor > 0.38) {
+            morphStepCards[step].className = 'flex flex-col items-center p-1.5 rounded-xl bg-rose-500/10 border border-rose-500/60 hover:border-rose-400 transition group';
+          } else {
+            morphStepCards[step].className = 'flex flex-col items-center p-1.5 rounded-xl bg-[#111827] border border-[#1f2937] hover:border-sky-400 transition group';
+          }
+        }
+      }
+
+      // =========================================================================
+      // 10. CONTROLES DE MODO, SLIDER BETA, REPARAMETRIZAÇÃO E MORPHING
+      // =========================================================================
+      function setArchitectureMode(newMode, customBeta = null) {
+        state.mode = newMode;
+        if (newMode === 'AE') {
+          state.targetBeta = customBeta !== null ? customBeta : 0.0;
+          btnModeAE.className = 'py-2.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 bg-rose-500/20 text-rose-300 border border-rose-500/50 shadow';
+          btnModeVAE.className = 'py-2.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 text-gray-400 hover:text-white border border-transparent';
+
+          mapModeBadge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#111827]/90 backdrop-blur-md border border-rose-500/40 text-xs font-semibold text-rose-300 shadow-lg';
+          mapModeDot.className = 'w-2 h-2 rounded-full bg-rose-400';
+          mapModeTitle.textContent = 'Autoencoder Padrão (Clusters Espalhados & Buracos)';
+          normalDistHint.classList.add('hidden');
+        } else {
+          state.targetBeta = customBeta !== null ? customBeta : (state.targetBeta < 0.1 ? 1.0 : state.targetBeta);
+          btnModeVAE.className = 'py-2.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 shadow';
+          btnModeAE.className = 'py-2.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 text-gray-400 hover:text-white border border-transparent';
+
+          mapModeBadge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#111827]/90 backdrop-blur-md border border-emerald-500/40 text-xs font-semibold text-emerald-300 shadow-lg';
+          mapModeDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          mapModeTitle.textContent = 'Variational Autoencoder (Nuvens Gaussianas em N(0, I))';
+          normalDistHint.classList.remove('hidden');
+        }
+
+        syncBetaSliderUI(state.targetBeta);
+      }
+
+      function syncBetaSliderUI(val) {
+        betaSlider.value = val;
+        betaValueDisplay.textContent = val.toFixed(2);
+
+        if (val < 0.25) {
+          betaZoneLabel.textContent = 'Sem Pressão KL';
+          betaZoneLabel.className = 'text-[11px] font-medium px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-300 border border-rose-500/30';
+        } else if (val <= 1.65) {
+          betaZoneLabel.textContent = 'Equilíbrio Ideal';
+          betaZoneLabel.className = 'text-[11px] font-medium px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        } else {
+          betaZoneLabel.textContent = 'Excesso KL (Colapso)';
+          betaZoneLabel.className = 'text-[11px] font-medium px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        }
+      }
+
+      btnModeAE.addEventListener('click', () => {
+        setArchitectureMode('AE', 0.0);
+        showToast('Modo AE Padrão: sem divergência KL, clusters isolados e buracos vazios.');
+      });
+
+      btnModeVAE.addEventListener('click', () => {
+        setArchitectureMode('VAE', 1.0);
+        showToast('Modo VAE ativado: nuvens Gaussianas organizadas em torno de N(0, I).');
+      });
+
+      betaSlider.addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        if (val > 0.05 && state.mode === 'AE') {
+          setArchitectureMode('VAE', val);
+        } else if (val <= 0.05 && state.mode === 'VAE') {
+          setArchitectureMode('AE', 0.0);
+        } else {
+          state.targetBeta = val;
+          syncBetaSliderUI(val);
+        }
+      });
+
+      document.querySelectorAll('.beta-preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const val = parseFloat(btn.getAttribute('data-beta-preset'));
+          if (val === 0) {
+            setArchitectureMode('AE', 0.0);
+          } else {
+            setArchitectureMode('VAE', val);
+          }
+        });
+      });
+
+      // Truque da Reparametrização: Sortear Amostra (ε ~ N(0, 1))
+      let reparamCycleIdx = 1;
+      btnReparamSample.addEventListener('click', () => {
+        const isAEMode = state.mode === 'AE' || state.targetBeta < 0.2;
+
+        // Sorteia ε ~ N(0, 1) usando Box-Muller
+        const u1 = Math.max(1e-6, Math.random());
+        const u2 = Math.random();
+        const eps1 = clamp(Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2), -1.8, 1.8);
+        const eps2 = clamp(Math.sqrt(-2 * Math.log(u1)) * Math.sin(2 * Math.PI * u2), -1.8, 1.8);
+
+        if (isAEMode) {
+          const sigma = 1.0;
+          const z1 = eps1;
+          const z2 = eps2;
+
+          state.reparam = {
+            active: true,
+            classIdx: reparamCycleIdx,
+            mu: [0, 0],
+            sigma,
+            eps: [eps1, eps2],
+            z: [z1, z2],
+            animProgress: 0
+          };
+
+          state.cursorZ = [z1, z2];
+          state.cursorLocked = true;
+          updateLockUI();
+
+          reparamBox.classList.remove('hidden');
+          reparamClassName.textContent = 'Amostra Aleatória N(0, 1) • AE';
+          reparamClassName.style.color = '#fb7185';
+          reparamEquation.innerHTML = `
+            <span class="text-white font-bold">z</span> =
+            <span class="text-sky-400">[0.00, 0.00]</span> +
+            <span class="text-amber-300">1.00</span> ⊙
+            <span class="text-emerald-400">[${eps1.toFixed(2)}, ${eps2.toFixed(2)}]</span> =
+            <span class="text-white font-bold">[${z1.toFixed(2)}, ${z2.toFixed(2)}]</span>
+          `;
+          return;
+        }
+
+        reparamCycleIdx = (reparamCycleIdx + 1) % GARMENT_CLASSES.length;
+        const cls = GARMENT_CLASSES[reparamCycleIdx];
+        const live = state.liveClusters[reparamCycleIdx];
+
+        const sigma = live.sigmaX;
+        const z1 = live.mu[0] + sigma * eps1;
+        const z2 = live.mu[1] + sigma * eps2;
+
+        state.reparam = {
+          active: true,
+          classIdx: reparamCycleIdx,
+          mu: [live.mu[0], live.mu[1]],
+          sigma,
+          eps: [eps1, eps2],
+          z: [z1, z2],
+          animProgress: 0
+        };
+
+        state.cursorZ = [z1, z2];
+        state.cursorLocked = true;
+        updateLockUI();
+
+        reparamBox.classList.remove('hidden');
+        reparamClassName.textContent = cls.name;
+        reparamClassName.style.color = cls.color;
+        reparamEquation.innerHTML = `
+          <span class="text-white font-bold">z</span> =
+          <span class="text-sky-400">[${live.mu[0].toFixed(2)}, ${live.mu[1].toFixed(2)}]</span> +
+          <span class="text-amber-300">${sigma.toFixed(2)}</span> ⊙
+          <span class="text-emerald-400">[${eps1.toFixed(2)}, ${eps2.toFixed(2)}]</span> =
+          <span class="text-white font-bold">[${z1.toFixed(2)}, ${z2.toFixed(2)}]</span>
+        `;
+      });
+
+      btnClearReparam.addEventListener('click', () => {
+        state.reparam.active = false;
+        reparamBox.classList.add('hidden');
+      });
+
+      // Toggle do Modo Morphing (A -> B)
+      function setMorphActive(active) {
+        state.morph.active = active;
+        btnToggleMorph.setAttribute('aria-checked', active ? 'true' : 'false');
+
+        if (active) {
+          btnToggleMorph.className = 'w-12 h-6 rounded-full bg-sky-500/30 border border-sky-400 p-0.5 transition-colors duration-200 flex items-center shrink-0';
+          morphSwitchKnob.className = 'w-5 h-5 rounded-full bg-sky-400 transition-transform duration-200 translate-x-6 shadow';
+          morphFramesGrid.classList.remove('opacity-40');
+          morphInactiveOverlay.classList.add('hidden');
+          morphCanvasHint.classList.remove('hidden');
+
+          // Posiciona os pinos A e B nos centróides atuais do par selecionado
+          if (!state.morph.presetPair) state.morph.presetPair = [1, 4]; // Calça -> Vestido
+          const [iA, iB] = state.morph.presetPair;
+          state.morph.pinA = [...state.liveClusters[iA].mu];
+          state.morph.pinB = [...state.liveClusters[iB].mu];
+        } else {
+          btnToggleMorph.className = 'w-12 h-6 rounded-full bg-[#0b0f19] border border-[#1f2937] p-0.5 transition-colors duration-200 flex items-center shrink-0';
+          morphSwitchKnob.className = 'w-5 h-5 rounded-full bg-gray-500 transition-transform duration-200 translate-x-0';
+          morphFramesGrid.classList.add('opacity-40');
+          morphInactiveOverlay.classList.remove('hidden');
+          morphCanvasHint.classList.add('hidden');
+          state.morph.dragging = null;
+        }
+      }
+
+      btnToggleMorph.addEventListener('click', () => setMorphActive(!state.morph.active));
+      btnEnableMorphOverlay.addEventListener('click', () => setMorphActive(true));
+
+      document.querySelectorAll('.morph-preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const [iA, iB] = btn.getAttribute('data-morph-pair').split(',').map(Number);
+          state.morph.presetPair = [iA, iB];
+          morphPairLabel.textContent = `${GARMENT_CLASSES[iA].name} → ${GARMENT_CLASSES[iB].name}`;
+          if (!state.morph.active) {
+            setMorphActive(true);
+          } else {
+            state.morph.pinA = [...state.liveClusters[iA].mu];
+            state.morph.pinB = [...state.liveClusters[iB].mu];
+          }
+        });
+      });
+
+      // =========================================================================
+      // 11. EVENTOS DE MOUSE E TOQUE NO ESPAÇO LATENTE 2D
+      // =========================================================================
+      function updateLockUI() {
+        if (state.cursorLocked) {
+          lockDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
+          lockLabel.textContent = 'Ponto Fixado';
+        } else {
+          lockDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+          lockLabel.textContent = 'Seguindo Cursor';
+        }
+      }
+
+      btnToggleLock.addEventListener('click', () => {
+        state.cursorLocked = !state.cursorLocked;
+        updateLockUI();
+      });
+
+      function getCanvasCoordsFromEvent(e) {
+        const rect = latentCanvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        const px = clientX - rect.left;
+        const py = clientY - rect.top;
+        return { px, py, width: rect.width, height: rect.height };
+      }
+
+      function handlePointerDown(e) {
+        const { px, py, width, height } = getCanvasCoordsFromEvent(e);
+
+        // Verifica se clicou perto de um pino de Morphing (A ou B)
+        if (state.morph.active) {
+          const [ax, ay] = mathToScreen(state.morph.pinA[0], state.morph.pinA[1], width, height);
+          const [bx, by] = mathToScreen(state.morph.pinB[0], state.morph.pinB[1], width, height);
+
+          if (Math.hypot(px - ax, py - ay) < 22) {
+            state.morph.dragging = 'A';
+            state.morph.presetPair = null;
+            morphPairLabel.textContent = 'Trajetória Livre (A → B)';
+            return;
+          }
+          if (Math.hypot(px - bx, py - by) < 22) {
+            state.morph.dragging = 'B';
+            state.morph.presetPair = null;
+            morphPairLabel.textContent = 'Trajetória Livre (A → B)';
+            return;
+          }
+        }
+
+        // Caso contrário, atualiza coordenada e alterna trava do ponto
+        const [z1, z2] = screenToMath(px, py, width, height);
+        state.cursorZ = [z1, z2];
+        state.cursorLocked = !state.cursorLocked;
+        updateLockUI();
+      }
+
+      function handlePointerMove(e) {
+        const { px, py, width, height } = getCanvasCoordsFromEvent(e);
+        const [z1, z2] = screenToMath(px, py, width, height);
+
+        // Arrasto dos pinos A ou B
+        if (state.morph.active && state.morph.dragging) {
+          if (e.cancelable) e.preventDefault();
+          if (state.morph.dragging === 'A') {
+            state.morph.pinA = [z1, z2];
+          } else if (state.morph.dragging === 'B') {
+            state.morph.pinB = [z1, z2];
+          }
+          state.cursorZ = [z1, z2];
+          return;
+        }
+
+        // Muda cursor para 'grab' se passar sobre pino A ou B
+        if (state.morph.active) {
+          const [ax, ay] = mathToScreen(state.morph.pinA[0], state.morph.pinA[1], width, height);
+          const [bx, by] = mathToScreen(state.morph.pinB[0], state.morph.pinB[1], width, height);
+          if (Math.hypot(px - ax, py - ay) < 20 || Math.hypot(px - bx, py - by) < 20) {
+            latentCanvas.style.cursor = 'grab';
+          } else {
+            latentCanvas.style.cursor = 'crosshair';
+          }
+        } else {
+          latentCanvas.style.cursor = 'crosshair';
+        }
+
+        // Atualiza cursor do Decoder se não estiver travado
+        if (!state.cursorLocked) {
+          state.cursorZ = [z1, z2];
+        }
+      }
+
+      function handlePointerUp() {
+        state.morph.dragging = null;
+      }
+
+      latentCanvas.addEventListener('mousedown', handlePointerDown);
+      window.addEventListener('mousemove', handlePointerMove);
+      window.addEventListener('mouseup', handlePointerUp);
+
+      latentCanvas.addEventListener('touchstart', handlePointerDown, { passive: false });
+      latentCanvas.addEventListener('touchmove', handlePointerMove, { passive: false });
+      window.addEventListener('touchend', handlePointerUp);
+
+      // Botões auxiliares do cabeçalho e grade
+      document.getElementById('btnResetView').addEventListener('click', () => {
+        state.cursorZ = [0.0, 0.0];
+        state.cursorLocked = false;
+        updateLockUI();
+        showToast('Cursor centralizado na origem (0.00, 0.00).');
+      });
+
+      const btnTogglePixelGrid = document.getElementById('btnTogglePixelGrid');
+      const pixelGridOverlay = document.getElementById('pixelGridOverlay');
+      btnTogglePixelGrid.addEventListener('click', () => {
+        state.showPixelGrid = !state.showPixelGrid;
+        pixelGridOverlay.classList.toggle('hidden', !state.showPixelGrid);
+        btnTogglePixelGrid.textContent = state.showPixelGrid ? 'Grade Pixels: ON' : 'Grade Pixels: OFF';
+      });
+
+      // Controle de Tela Cheia (com tratamento seguro para ambientes sandboxed)
+      const btnFullscreen = document.getElementById('btnFullscreen');
+      const iconFullscreenEnter = document.getElementById('iconFullscreenEnter');
+      const iconFullscreenExit = document.getElementById('iconFullscreenExit');
+      const labelFullscreen = document.getElementById('labelFullscreen');
+
+      function updateFullscreenUI() {
+        const isFs = Boolean(document.fullscreenElement);
+        iconFullscreenEnter.classList.toggle('hidden', isFs);
+        iconFullscreenExit.classList.toggle('hidden', !isFs);
+        labelFullscreen.textContent = isFs ? 'Sair da Tela Cheia' : 'Tela Cheia';
+      }
+
+      btnFullscreen.addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {
+            showToast('Modo Tela Cheia bloqueado pelo navegador/container atual.');
+          });
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      });
+      document.addEventListener('fullscreenchange', updateFullscreenUI);
+
+      // =========================================================================
+      // 12. LOOP PRINCIPAL DE ANIMAÇÃO A 60FPS
+      // =========================================================================
+      let lastTime = performance.now();
+
+      function animateLoop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        updateLiveClusters(dt);
+        renderLatentSpace();
+        updateDecoderAndTelemetry();
+
+        requestAnimationFrame(animateLoop);
+      }
+
+      window.addEventListener('load', () => {
+        setArchitectureMode('AE', 0.0);
+        requestAnimationFrame(animateLoop);
+      });
+    })();
+  </script>
+</body>
+</html>

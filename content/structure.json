@@ -357,7 +357,115 @@
     {
       "name": "Generative Deep Learning",
       "slug": "generative-deep-learning",
-      "description": "Generative Deep Learning. Content to be published by the responsible group after their presentation."
+      "description": "Generative models with deep learning, following David Foster's Generative Deep Learning (2nd ed.): the foundations of generative modeling and deep learning, then the six families of generative models (VAEs, GANs, autoregressive models, normalizing flows, energy-based models and diffusion models), with the group's training results and three interactive demos.",
+      "children": [
+        {
+          "name": "Theory",
+          "slug": "theory",
+          "description": "The concepts behind generative deep learning, following chapters 1 to 8 of the book: Part 1 covers the foundations (generative modeling and deep learning) and Part 2 covers the six families of generative models, one chapter each.",
+          "children": [
+            {
+              "name": "Overview",
+              "slug": "overview",
+              "description": "The roadmap of the two parts, how each family works around the intractable p(x), and the presentation slides.",
+              "markdown": "generative-deep-learning/theory/overview.md"
+            },
+            {
+              "name": "Part 1 · Foundations",
+              "slug": "foundations",
+              "description": "What a generative model is, the probability it rests on, and the deep learning building blocks every family uses.",
+              "children": [
+                {
+                  "name": "Ch. 1 · Generative modeling",
+                  "slug": "generative-modeling",
+                  "description": "Generative vs. discriminative, the 2D Hello World with p_data and p_model, the three pillars, latent space and manifolds, density, likelihood and MLE, and the taxonomy of generative models.",
+                  "markdown": "generative-deep-learning/theory/01-generative-modeling.md"
+                },
+                {
+                  "name": "Ch. 2 · Deep learning",
+                  "slug": "deep-learning",
+                  "description": "The MLP on CIFAR-10 (646,260 parameters, 49.0% accuracy), activations, loss, Adam, batches and epochs; then the CNN: sliding filters, stride and padding, batch normalization, dropout, and 71.5% accuracy with 592,554 parameters.",
+                  "markdown": "generative-deep-learning/theory/02-deep-learning.md"
+                }
+              ]
+            },
+            {
+              "name": "Part 2 · The six families",
+              "slug": "six-families",
+              "description": "The six families of generative models, in the book's order: variational autoencoders, GANs, autoregressive models, normalizing flows, energy-based models and diffusion models.",
+              "children": [
+                {
+                  "name": "Ch. 3 · Variational autoencoders",
+                  "slug": "variational-autoencoders",
+                  "description": "The infinite wardrobe, the three failures of a plain autoencoder, clouds instead of points, the reparameterization trick, KL divergence and β, faces on CelebA with latent arithmetic and morphing, and the blur limitation.",
+                  "markdown": "generative-deep-learning/theory/03-variational-autoencoders.md"
+                },
+                {
+                  "name": "Ch. 4 · Generative adversarial networks",
+                  "slug": "generative-adversarial-networks",
+                  "description": "The forger and the detective, DCGAN on LEGO bricks, alternating training, mode collapse and the misleading generator loss, WGAN-GP with the critic and gradient penalty, and CGAN with a label, with the group's results.",
+                  "markdown": "generative-deep-learning/theory/04-generative-adversarial-networks.md"
+                },
+                {
+                  "name": "Ch. 5 · Autoregressive models",
+                  "slug": "autoregressive-models",
+                  "description": "One element at a time: RNN vs. LSTM and the vanishing gradient, word vs. character tokens, the LSTM cell, an LSTM writing recipes with temperature, PixelCNN with masked convolutions drawing clothes, and the bridge to LLMs.",
+                  "markdown": "generative-deep-learning/theory/05-autoregressive-models.md"
+                },
+                {
+                  "name": "Ch. 6 · Normalizing flow models",
+                  "slug": "normalizing-flow-models",
+                  "description": "Jacob and the F.L.O.W. machine, the change of variables and the Jacobian determinant, RealNVP coupling layers and the two-moons example, GLOW's invertible 1×1 convolution and FFJORD's continuous flows.",
+                  "markdown": "generative-deep-learning/theory/06-normalizing-flow-models.md"
+                },
+                {
+                  "name": "Ch. 7 · Energy-based models",
+                  "slug": "energy-based-models",
+                  "description": "From noise to a digit: the Boltzmann distribution as an energy landscape, an energy CNN with swish, sampling with Langevin dynamics, training with contrastive divergence and a sample buffer, the results on MNIST, Boltzmann machines and RBMs, and the bridge to diffusion.",
+                  "markdown": "generative-deep-learning/theory/07-energy-based-models.md"
+                },
+                {
+                  "name": "Ch. 8 · Diffusion models",
+                  "slug": "diffusion-models",
+                  "description": "From noise to image: the forward process and one-step reparameterization, linear, cosine and offset cosine schedules, the noise-predicting U-Net, training with MAE, AdamW and EMA, and DDIM sampling.",
+                  "markdown": "generative-deep-learning/theory/08-diffusion-models.md"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Interactive demos",
+          "slug": "demos",
+          "description": "Three browser demos the group built for the presentation: a latent space lab comparing a plain autoencoder with a VAE, a seminar that animates RealNVP, GLOW and FFJORD, and a diffusion lab covering noising, DDIM sampling, the U-Net and the group's training run.",
+          "children": [
+            {
+              "name": "VAE latent space lab",
+              "slug": "vae-lab",
+              "description": "Autoencoder vs. VAE on six Fashion-MNIST classes: the β tug of war, posterior collapse, the reparameterization trick and A → B morphing, with a live decoder.",
+              "markdown": "generative-deep-learning/demos/vae-lab.md"
+            },
+            {
+              "name": "Normalizing flows seminar",
+              "slug": "normalizing-flows",
+              "description": "Five interactive slides: the F.L.O.W. machine, the rubber sheet, RealNVP coupling layers and two moons, the realnvp.ipynb notebook, and GLOW and FFJORD.",
+              "markdown": "generative-deep-learning/demos/normalizing-flows.md"
+            },
+            {
+              "name": "Diffusion models lab",
+              "slug": "diffusion-lab",
+              "description": "Four tabs on Oxford 102 Flowers: the forward process and schedules, DDIM vs. DDPM sampling step by step, the U-Net and its sinusoidal embedding, spherical interpolation and the group's 200-epoch training run.",
+              "markdown": "generative-deep-learning/demos/diffusion-lab.md"
+            }
+          ]
+        },
+        {
+          "name": "Group team",
+          "slug": "team",
+          "description": "The members of the Generative Deep Learning group.",
+          "markdown": "generative-deep-learning/team/team.md"
+        }
+      ]
     }
   ]
 }
