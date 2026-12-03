@@ -4,8 +4,8 @@ A live demo, run in LM Studio on the laptop described in the [theory](../theory/
 
 | # | Page | Presenter | What it shows | Questions answered | Time |
 |---|---|---|---|---|---|
-| 1 | [01 · Running a model locally](01-running-a-model-locally.md) | Waldsson | catalog, Qwen3.5-9B on the GPU, Gemma 4 12B with images | what does quantization look like in practice · does the model fit in VRAM · does it work offline | ~5 min |
-| 2 | [02 · The model as an API](02-the-model-as-an-api.md) | Waldsson | local server, `curl` and a Python client | how does another system call the model · what changes when it goes to production | ~1.5 min |
+| 1 | [Running a model locally](01-running-a-model-locally.md) | Waldsson | catalog, Qwen3.5-9B on the GPU, Gemma 4 12B with images | what does quantization look like in practice · does the model fit in VRAM · does it work offline | ~5 min |
+| 2 | [The model as an API](02-the-model-as-an-api.md) | Waldsson | local server, `curl` and a Python client | how does another system call the model · what changes when it goes to production | ~1.5 min |
 
 ## How to run
 

@@ -1,0 +1,5 @@
+# Introduction
+
+Hosting a language model in production requires choosing between renting GPUs by the hour, from general-purpose clouds or a specialized cloud, or paying per token to an API. Each path changes the monthly cost, the operations work and the control over the data. This document compares six options: AWS, Google Cloud and Azure (general-purpose clouds with GPUs), RunPod (dedicated GPU), Together AI (inference API for open models) and OpenAI (managed API for proprietary models).
+
+The goal is to estimate the monthly cost of each option and indicate which ones are viable for a small team. The document does not define which model will be hosted. For that reason the calculations use two reference scenarios ([section 2](assumptions-and-prices.md)), which must be replaced with the project's real numbers before any purchase decision. Providers evaluated: AWS, Google Cloud, Azure, RunPod, Together AI and OpenAI. Price collection date: Dec 2, 2026. All values are in US dollars (USD), from the public on-demand list price, excluding taxes, IOF (Brazil's tax on foreign-currency transactions), exchange rates or contract discounts.

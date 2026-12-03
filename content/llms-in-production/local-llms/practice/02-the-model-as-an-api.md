@@ -1,4 +1,4 @@
-# 02 · The model as an API — *Waldsson*
+# The model as an API — *Waldsson*
 
 **In:** Qwen3.5-9B running locally (01). **Out:** the same model served over HTTP, called by `curl` and by a Python client.
 
