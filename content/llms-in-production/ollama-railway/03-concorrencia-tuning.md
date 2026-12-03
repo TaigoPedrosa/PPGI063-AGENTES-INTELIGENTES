@@ -1,4 +1,3 @@
-```markdown
 # Engenharia de Concorrência e Sintonia Fina em CPU
 
 Em ambientes puramente baseados em CPU, atender múltiplos usuários simultâneos exige atenção a dois gargalos críticos: **divisão de vCPUs (threads)** e **particionamento do KV Cache na RAM**.

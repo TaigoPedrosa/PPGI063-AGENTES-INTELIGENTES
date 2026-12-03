@@ -1,4 +1,3 @@
-```markdown
 # Custos Reais, Troubleshooting e Perguntas Frequentes
 
 ## 1. Análise de Custos Reais no Railway
@@ -17,9 +16,6 @@ O Railway utiliza cobrança estritamente por consumo real (por minuto de uso de 
 - **Projeção mensal estimada (se mantido ativo):** $7,85 ($6,51 RAM + $1,33 CPU).
 - **Custo de uma apresentação (6h a 8h de uso):** ~$0,35 a $0,80.
 - **Observação de FinOps:** a **memória RAM** representa mais de 80% do custo total, superando o custo de CPU. Ao encerrar testes ou aulas, pausar ou remover os serviços interrompe imediatamente a cobrança.
-
-![Resumo de uso atual no Railway](figures/railway-usage-summary.png)
-![Detalhamento de custos por recurso no Railway](figures/railway-cost-details.png)
 
 ---
 

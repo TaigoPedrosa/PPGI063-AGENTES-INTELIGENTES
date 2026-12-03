@@ -1,4 +1,3 @@
-```markdown
 # Guia Passo a Passo de Implantação no Railway
 
 Este guia descreve a configuração manual completa dos dois serviços no Railway (Plano Hobby — 8 vCPUs / 8 GB RAM).
@@ -22,3 +21,4 @@ Este guia descreve a configuração manual completa dos dois serviços no Railwa
    OLLAMA_NUM_PARALLEL=2
    OLLAMA_NUM_CTX=2048
    OLLAMA_KEEP_ALIVE=5m
+   ```

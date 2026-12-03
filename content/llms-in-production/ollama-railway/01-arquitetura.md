@@ -44,3 +44,4 @@ flowchart TD
     Gateway -->|"Private Networking"| Engine
     Gateway <--> VolWeb
     Engine <--> VolOllama
+```
