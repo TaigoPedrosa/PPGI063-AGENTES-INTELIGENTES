@@ -1,4 +1,4 @@
-# 01 · Running a model locally — *Waldsson*
+# Running a model locally — *Waldsson*
 
 **In:** LM Studio with Qwen3.5-9B and Gemma 4 12B downloaded. **Out:** a model answering on the GPU, offline, reading text and images.
 
@@ -68,4 +68,4 @@ Descreva este gráfico. Quais modelos cabem inteiros numa GPU de 8 GB e quais pr
 
 *The chart attached in step 5: model sizes against the 8 GB VRAM limit.*
 
-> **Next:** [02 · The model as an API](02-the-model-as-an-api.md) serves this same model over HTTP.
+> **Next:** [The model as an API](02-the-model-as-an-api.md) serves this same model over HTTP.

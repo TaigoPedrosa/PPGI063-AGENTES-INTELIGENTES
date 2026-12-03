@@ -292,13 +292,13 @@
                   "markdown": "llms-in-production/local-llms/practice/setup.md"
                 },
                 {
-                  "name": "01 · Running a model locally",
+                  "name": "Running a model locally",
                   "slug": "running-a-model-locally",
                   "description": "Quantizations in the catalog, Qwen3.5-9B on the GPU with tok/s and VRAM, summarizing and extracting JSON from a document offline, and reading a chart with Gemma 4 12B.",
                   "markdown": "llms-in-production/local-llms/practice/01-running-a-model-locally.md"
                 },
                 {
-                  "name": "02 · The model as an API",
+                  "name": "The model as an API",
                   "slug": "the-model-as-an-api",
                   "description": "Starting the LM Studio server, calling it with curl, and a standard-library Python client whose only link to the laptop is BASE_URL.",
                   "markdown": "llms-in-production/local-llms/practice/02-the-model-as-an-api.md"
@@ -358,28 +358,152 @@
           "description": "Implantação de LLM em produção na nuvem PaaS (CPU), isolamento de rede privada, sintonia fina de concorrência e análise de custos reais.",
           "children": [
             {
-              "name": "1. Arquitetura e Fundamentos",
+              "name": "Arquitetura e Fundamentos",
               "slug": "arquitetura",
               "description": "Self-hosting vs. APIs fechadas, formato GGUF, escolha do llama3.2:1b e topologia segura no Railway.",
               "markdown": "content/llms-in-production/ollama-railway/01-arquitetura.md"
             },
             {
-              "name": "2. Guia de Implantação",
+              "name": "Guia de Implantação",
               "slug": "implantacao-railway",
               "description": "Passo a passo completo para subir o Ollama e o Open WebUI com volumes persistentes e rede privada.",
               "markdown": "content/llms-in-production/ollama-railway/02-implantacao-railway.md"
             },
             {
-              "name": "3. Concorrência e Tuning em CPU",
+              "name": "Concorrência e Tuning em CPU",
               "slug": "concorrencia-tuning",
               "description": "Gargalo de memória, KV Cache, as 4 variáveis críticas do Ollama e benchmark multi-usuário.",
               "markdown": "content/llms-in-production/ollama-railway/03-concorrencia-tuning.md"
             },
             {
-              "name": "4. Custos Reais e Troubleshooting",
+              "name": "Custos Reais e Troubleshooting",
               "slug": "custos-troubleshooting",
               "description": "Métricas reais de faturamento no Railway, diagnóstico de OOM/Throttling e perguntas frequentes.",
               "markdown": "content/llms-in-production/ollama-railway/04-custos-troubleshooting.md"
+            }
+          ]
+        },
+        {
+          "name": "RunPod",
+          "slug": "runpod",
+          "description": "GPUs rented by the second: what a Pod is made of, what it costs, where model weights live between sessions, and what RunPod makes easy or hard when serving an LLM.",
+          "children": [
+            {
+              "name": "Capabilities",
+              "slug": "capabilities",
+              "description": "What a Pod is made of, Secure and Community Cloud prices per GPU, four kinds of storage and which outlive a Pod, public HTTPS ports, and Serverless and Instant Clusters.",
+              "markdown": "llms-in-production/runpod/capabilities.md"
+            },
+            {
+              "name": "Advantages",
+              "slug": "advantages",
+              "description": "The cheapest single H100 in the cost comparison, per-second billing, weights kept on a volume between Pods, plain Docker containers, and GPUs from 24 GB to 288 GB.",
+              "markdown": "llms-in-production/runpod/advantages.md"
+            },
+            {
+              "name": "Disadvantages",
+              "slug": "disadvantages",
+              "description": "No P2P between RTX 4090s, a public URL that vLLM's API key only partly guards, GPUs lost while a Pod is stopped, Pods that stop when the balance runs out, and no SLA on Pods.",
+              "markdown": "llms-in-production/runpod/disadvantages.md"
+            }
+          ]
+        },
+        {
+          "name": "vLLM",
+          "slug": "vllm",
+          "description": "An open-source inference server that speaks the OpenAI API: one command to serve Gemma 4 E4B, and what splitting it across two GPUs or copying it onto both did to latency.",
+          "children": [
+            {
+              "name": "OpenAI-compatible server",
+              "slug": "openai-compatible-server",
+              "description": "PagedAttention and continuous batching, the command that serves Gemma 4 E4B flag by flag, and the official OpenAI SDK calling it with text, images and reasoning.",
+              "markdown": "llms-in-production/vllm/openai-compatible-server.md"
+            },
+            {
+              "name": "Scaling across GPUs",
+              "slug": "scaling-across-gpus",
+              "description": "Tensor parallelism on two RTX 4090s without P2P: the flags it needed, how the three setups were timed, and why answers finished 13% sooner but started later than on one GPU.",
+              "markdown": "llms-in-production/vllm/scaling-across-gpus.md"
+            },
+            {
+              "name": "Scaling across instances",
+              "slug": "scaling-across-instances",
+              "description": "Data parallelism and replicas behind a load balancer: why a second copy of the model adds capacity rather than speed, and how to choose between TP, PP and more copies.",
+              "markdown": "llms-in-production/vllm/scaling-across-instances.md"
+            }
+          ]
+        },
+        {
+          "name": "Inference Optimization",
+          "slug": "inference-optimization",
+          "description": "Getting more out of each GPU: fewer bits per weight, GPU memory shared between weights and conversations, and prompt text computed once instead of on every request.",
+          "children": [
+            {
+              "name": "Quantized models",
+              "slug": "quantized-models",
+              "description": "Qwen3.8-Flash-Next in FP8 and INT4: which parts each build compresses, why the INT4 weights fit on one 96 GB GPU, and what 4 and 8 bits cost in accuracy and speed.",
+              "markdown": "llms-in-production/inference-optimization/quantized-models.md"
+            },
+            {
+              "name": "Context limit",
+              "slug": "context-limit",
+              "description": "How vLLM splits GPU memory between the weights and the KV cache, the flags that set it for Gemma 4 E4B and Qwen3.8-Flash-Next, and what a token of context costs each model.",
+              "markdown": "llms-in-production/inference-optimization/context-limit.md"
+            },
+            {
+              "name": "Prefix caching",
+              "slug": "prefix-caching",
+              "description": "Reusing the KV cache of a repeated prompt start: how vLLM matches cached blocks, why the benchmark defeated it on purpose, and what it saves, from vLLM to API prices.",
+              "markdown": "llms-in-production/inference-optimization/prefix-caching.md"
+            }
+          ]
+        },
+        {
+          "name": "Self-managed vs API",
+          "slug": "self-managed-vs-api",
+          "description": "What it costs to rent GPUs on AWS, Google Cloud, Azure or RunPod rather than pay per token to Together AI or OpenAI, when each pays off, and which fits a small team.",
+          "children": [
+            {
+              "name": "Introduction",
+              "slug": "introduction",
+              "description": "Renting GPUs against paying per token: the six options compared, the goal of finding which suit a small team, and list prices in US dollars collected on Dec 2, 2026.",
+              "markdown": "llms-in-production/self-managed-vs-api/introduction.md"
+            },
+            {
+              "name": "Assumptions and prices",
+              "slug": "assumptions-and-prices",
+              "description": "The 8B and 70B model scenarios and the 285-million-token traffic scenario, then list prices for single GPUs, 8-GPU H100 nodes and per-token APIs.",
+              "markdown": "llms-in-production/self-managed-vs-api/assumptions-and-prices.md"
+            },
+            {
+              "name": "Estimated monthly cost",
+              "slug": "estimated-monthly-cost",
+              "description": "Prices turned into monthly cost for an 8B model on a 24 GB GPU, a 70B model in FP8 on an 80 GB GPU, and 285 million tokens a month through APIs or a rented GPU.",
+              "markdown": "llms-in-production/self-managed-vs-api/estimated-monthly-cost.md"
+            },
+            {
+              "name": "Break-even and viability",
+              "slug": "break-even-and-viability",
+              "description": "The monthly volume above which a GPU rented 24/7 costs less than the Together AI API, and a verdict on each provider for a small team.",
+              "markdown": "llms-in-production/self-managed-vs-api/break-even-and-viability.md"
+            },
+            {
+              "name": "Risks and costs not included in the numbers",
+              "slug": "risks-and-costs-not-included",
+              "description": "What the price tables leave out: storage, GPU capacity, operations work, the RunPod balance, compliance, data sent to APIs, currency and price changes.",
+              "markdown": "llms-in-production/self-managed-vs-api/risks-and-costs-not-included.md"
+            },
+            {
+              "name": "Recommendation by scenario",
+              "slug": "recommendation-by-scenario",
+              "description": "The option that fits each usage profile: a prototype, an open 8B or 70B model under constant traffic, a requirement for SLA or data residency, and one-off training.",
+              "markdown": "llms-in-production/self-managed-vs-api/recommendation-by-scenario.md"
+            },
+            {
+              "name": "Sources and confidence level",
+              "slug": "sources-and-references",
+              "description": "Where each provider's prices came from and how much each source was trusted, followed by every reference consulted, grouped by provider.",
+              "markdown": "llms-in-production/self-managed-vs-api/sources-and-references.md"
             }
           ]
         },
