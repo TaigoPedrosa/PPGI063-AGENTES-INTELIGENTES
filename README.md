@@ -7,7 +7,7 @@ Each group has its own section in the sidebar and fills it in after presenting:
 |---|---|---|---|
 | 1 | Large Language Model | `content/large-language-model/` | published |
 | 2 | Small Language Model | `content/small-language-model/` | published |
-| 3 | LLMs in Production | `content/llms-in-production/` | 2 of 4 parts published (local LLMs with LM Studio; LLMs with Amazon SageMaker) |
+| 3 | LLMs in Production | `content/llms-in-production/` | published |
 | 4 | Agentic Coding | `content/agentic-coding/` | published (Ch. 1–11) |
 | 5 | Generative Deep Learning | `content/generative-deep-learning/` | published (Ch. 1–8 + interactive demos) |
 
