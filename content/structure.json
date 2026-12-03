@@ -353,33 +353,33 @@
           ]
         },
         {
-          "name": "Ollama + Open WebUI no Railway",
+          "name": "Ollama + Open WebUI on Railway",
           "slug": "ollama-railway",
-          "description": "Implantação de LLM em produção na nuvem PaaS (CPU), isolamento de rede privada, sintonia fina de concorrência e análise de custos reais.",
+          "description": "Deploying an LLM to production on a PaaS cloud (CPU), private network isolation, concurrency tuning and an analysis of real costs.",
           "children": [
             {
-              "name": "Arquitetura e Fundamentos",
-              "slug": "arquitetura",
-              "description": "Self-hosting vs. APIs fechadas, formato GGUF, escolha do llama3.2:1b e topologia segura no Railway.",
-              "markdown": "llms-in-production/ollama-railway/01-arquitetura.md"
+              "name": "Architecture and Fundamentals",
+              "slug": "architecture",
+              "description": "Self-hosting vs. closed APIs, the GGUF format, choosing llama3.2:1b and a secure topology on Railway.",
+              "markdown": "llms-in-production/ollama-railway/01-architecture.md"
             },
             {
-              "name": "Guia de Implantação",
-              "slug": "implantacao-railway",
-              "description": "Passo a passo completo para subir o Ollama e o Open WebUI com volumes persistentes e rede privada.",
-              "markdown": "llms-in-production/ollama-railway/02-implantacao-railway.md"
+              "name": "Deployment Guide",
+              "slug": "railway-deployment",
+              "description": "A complete step-by-step guide to bringing up Ollama and Open WebUI with persistent volumes and a private network.",
+              "markdown": "llms-in-production/ollama-railway/02-railway-deployment.md"
             },
             {
-              "name": "Concorrência e Tuning em CPU",
-              "slug": "concorrencia-tuning",
-              "description": "Gargalo de memória, KV Cache, as 4 variáveis críticas do Ollama e benchmark multi-usuário.",
-              "markdown": "llms-in-production/ollama-railway/03-concorrencia-tuning.md"
+              "name": "Concurrency and CPU Tuning",
+              "slug": "concurrency-tuning",
+              "description": "The memory bottleneck, the KV cache, Ollama's 4 critical variables and a multi-user benchmark.",
+              "markdown": "llms-in-production/ollama-railway/03-concurrency-tuning.md"
             },
             {
-              "name": "Custos Reais e Troubleshooting",
-              "slug": "custos-troubleshooting",
-              "description": "Métricas reais de faturamento no Railway, diagnóstico de OOM/Throttling e perguntas frequentes.",
-              "markdown": "llms-in-production/ollama-railway/04-custos-troubleshooting.md"
+              "name": "Real Costs and Troubleshooting",
+              "slug": "costs-troubleshooting",
+              "description": "Real billing metrics on Railway, OOM and throttling diagnosis, and frequently asked questions.",
+              "markdown": "llms-in-production/ollama-railway/04-costs-troubleshooting.md"
             }
           ]
         },
