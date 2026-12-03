@@ -1,11 +1,12 @@
 /* =========================================================================
-   Intelligent Agents · static course site
+   Generative AI · static course wiki
    Zero-build: fetches structure.json + markdown, renders in-browser.
    ========================================================================= */
 (() => {
   "use strict";
 
   const CONTENT_BASE = "content/";
+  const MERMAID_FONT_SPEC = '16px "JetBrains Mono"';
   const $ = (sel, root = document) => root.querySelector(sel);
 
   const state = {
@@ -171,12 +172,12 @@
     const page = el("div", { class: "page" });
     page.appendChild(el("div", { class: "phead" }, [
       el("span", { class: "phead__kicker", text: state.course.subtitle || "PPGI · UFAL" }),
-      el("h1", { class: "phead__title", text: state.course.title || "Intelligent Agents" }),
+      el("h1", { class: "phead__title", text: state.course.title || "Generative AI" }),
       el("p", { class: "phead__lead", text: state.course.tagline || "" }),
       el("div", { class: "phead__rule" }),
     ]));
 
-    page.appendChild(el("div", { class: "cards__intro", text: "Timeline" }));
+    page.appendChild(el("div", { class: "cards__intro", text: "Topics" }));
     const cards = el("div", { class: "cards" });
     state.sections.forEach((n, i) => cards.appendChild(sectionCard(n, i)));
     page.appendChild(cards);
@@ -342,7 +343,12 @@
     // render mermaid diagrams
     const diagrams = root.querySelectorAll(".mermaid");
     if (diagrams.length && window.mermaid) {
-      mermaid.run({ nodes: diagrams }).catch((e) => console.warn("mermaid:", e));
+      // Mermaid sizes each node from the text width, so the web font must be loaded first;
+      // measuring with the fallback font leaves labels wider than their boxes (clipped)
+      document.fonts.load(MERMAID_FONT_SPEC)
+        .catch(() => {})
+        .then(() => mermaid.run({ nodes: diagrams }))
+        .catch((e) => console.warn("mermaid:", e));
     }
   }
 

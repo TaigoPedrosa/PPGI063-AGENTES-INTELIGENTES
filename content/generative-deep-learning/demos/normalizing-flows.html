@@ -1,0 +1,2138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Seminário Acadêmico: Normalizing Flow Models (RealNVP, GLOW & FFJORD)</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS, TEMA CLARO/ESCURO & CONTENÇÃO GLOBAL ANTI-OVERFLOW
+       ========================================================================== */
+    :root {
+      --bg-app: #f3f6fc;
+      --bg-surface: #ffffff;
+      --bg-surface-alt: #eef2fa;
+      --bg-code: #0f172a;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --border-color: #cbd5e1;
+      --accent-primary: #2563eb;
+      --accent-primary-hover: #1d4ed8;
+      --accent-secondary: #0d9488;
+      --accent-tertiary: #7c3aed;
+      --accent-warm: #d97706;
+      --accent-danger: #dc2626;
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.06);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg-app: #080c14;
+      --bg-surface: #111827;
+      --bg-surface-alt: #1e293b;
+      --bg-code: #020617;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --border-color: #334155;
+      --accent-primary: #3b82f6;
+      --accent-primary-hover: #60a5fa;
+      --accent-secondary: #14b8a6;
+      --accent-tertiary: #a78bfa;
+      --accent-warm: #f59e0b;
+      --accent-danger: #ef4444;
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      font-family: var(--font-sans);
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      line-height: 1.58;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Garante que nenhum item de grid/flex estoure o contêiner pai */
+    div, section, article, main, header, footer, pre, table {
+      min-width: 0;
+    }
+
+    img, svg, canvas {
+      max-width: 100%;
+      display: block;
+    }
+
+    /* ==========================================================================
+       2. CABEÇALHO & BARRA DE NAVEGAÇÃO RESPONSIVA
+       ========================================================================== */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      width: 100%;
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-color);
+      box-shadow: var(--shadow-sm);
+      padding: clamp(0.6rem, 1.5vw, 0.85rem) clamp(0.75rem, 2vw, 1.35rem);
+    }
+
+    .header-top {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex: 1 1 240px;
+    }
+
+    .brand-badge {
+      flex-shrink: 0;
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-tertiary));
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.76rem;
+      padding: 0.35rem 0.65rem;
+      border-radius: var(--radius-sm);
+      letter-spacing: 0.04em;
+    }
+
+    .brand-title h1 {
+      font-size: clamp(0.95rem, 1.8vw, 1.12rem);
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .brand-title span {
+      font-size: clamp(0.72rem, 1.2vw, 0.8rem);
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      padding: 0.48rem 0.8rem;
+      min-height: 38px;
+      font-size: clamp(0.78rem, 1.2vw, 0.84rem);
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-surface-alt);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: all 0.16s ease;
+      user-select: none;
+      text-align: center;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--accent-primary);
+      color: var(--accent-primary);
+    }
+
+    .btn-primary {
+      background-color: var(--accent-primary);
+      border-color: var(--accent-primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--accent-primary-hover);
+      color: #ffffff;
+    }
+
+    .btn-secondary {
+      background-color: var(--accent-secondary);
+      border-color: var(--accent-secondary);
+      color: #ffffff;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      opacity: 0.92;
+      color: #ffffff;
+    }
+
+    .btn-purple {
+      background-color: var(--accent-tertiary);
+      border-color: var(--accent-tertiary);
+      color: #ffffff;
+    }
+
+    .btn-purple:hover:not(:disabled) {
+      opacity: 0.92;
+      color: #ffffff;
+    }
+
+    .nav-tabs {
+      max-width: 1360px;
+      width: 100%;
+      margin: 0.65rem auto 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .tab-btn {
+      flex: 1 1 auto;
+      padding: 0.46rem 0.78rem;
+      min-height: 38px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-surface-alt);
+      color: var(--text-secondary);
+      font-size: clamp(0.76rem, 1.1vw, 0.84rem);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--accent-primary);
+      color: var(--text-primary);
+    }
+
+    .tab-btn.active {
+      background-color: var(--accent-primary);
+      border-color: var(--accent-primary);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.28);
+    }
+
+    .tab-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 19px;
+      height: 19px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      font-size: 0.7rem;
+      font-weight: 700;
+      background-color: rgba(128, 128, 128, 0.22);
+    }
+
+    .tab-btn.active .tab-num {
+      background-color: rgba(255, 255, 255, 0.28);
+      color: #fff;
+    }
+
+    /* ==========================================================================
+       3. CONTAINER PRINCIPAL, GRIDS AUTO-FIT & CARDS RESPONSIVOS
+       ========================================================================== */
+    main {
+      width: 100%;
+      max-width: 1360px;
+      margin: 1.25rem auto 5rem;
+      padding: 0 clamp(0.75rem, 2vw, 1.35rem);
+    }
+
+    .slide-section {
+      display: none;
+      width: 100%;
+      animation: fadeSlide 0.25s ease;
+    }
+
+    .slide-section.active {
+      display: block;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-header {
+      margin-bottom: 1.25rem;
+      border-left: 4px solid var(--accent-primary);
+      padding-left: 0.9rem;
+    }
+
+    .section-kicker {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--accent-primary);
+    }
+
+    .section-header h2 {
+      font-size: clamp(1.22rem, 2.5vw, 1.65rem);
+      font-weight: 800;
+      margin-top: 0.15rem;
+      line-height: 1.25;
+    }
+
+    .section-header p {
+      color: var(--text-secondary);
+      font-size: clamp(0.86rem, 1.3vw, 0.96rem);
+      max-width: 960px;
+      margin-top: 0.35rem;
+    }
+
+    /* Grids 100% adaptáveis que nunca estouram em telas estreitas */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+      gap: 1.15rem;
+      width: 100%;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+      gap: 1rem;
+      width: 100%;
+    }
+
+    .card {
+      width: 100%;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: clamp(0.95rem, 2vw, 1.35rem);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .card h3 {
+      font-size: clamp(1rem, 1.5vw, 1.14rem);
+      font-weight: 700;
+      margin-bottom: 0.6rem;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .callout-box {
+      background-color: var(--bg-surface-alt);
+      border: 1px solid var(--border-color);
+      border-left: 4px solid var(--accent-secondary);
+      border-radius: var(--radius-sm);
+      padding: 0.85rem 0.95rem;
+      font-size: clamp(0.82rem, 1.2vw, 0.91rem);
+      margin: 0.85rem 0;
+      word-wrap: break-word;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.55rem;
+      font-size: 0.74rem;
+      font-weight: 700;
+      border-radius: 999px;
+    }
+
+    .badge-yes { background-color: rgba(13, 148, 136, 0.16); color: var(--accent-secondary); }
+    .badge-no { background-color: rgba(220, 38, 38, 0.14); color: var(--accent-danger); }
+    .badge-warn { background-color: rgba(217, 119, 6, 0.16); color: var(--accent-warm); }
+
+    /* Tabela com rolagem interna limpa */
+    .table-wrap {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      min-width: 520px;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.86rem;
+    }
+
+    th, td {
+      padding: 0.75rem 0.85rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    th {
+      background-color: var(--bg-surface-alt);
+      font-weight: 700;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr.highlight-row { background-color: rgba(37, 99, 235, 0.08); }
+
+    .control-group {
+      margin-bottom: 0.9rem;
+      width: 100%;
+    }
+
+    .control-label {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.35rem;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-primary);
+      cursor: pointer;
+    }
+
+    /* Wrapper estrito para todo Canvas */
+    .canvas-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 100%;
+      overflow: hidden;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-surface-alt);
+    }
+
+    .canvas-wrapper canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* ==========================================================================
+       4. SEÇÃO 1: PIPELINE VISUAL DA MÁQUINA F.L.O.W. DE JACOB
+       ========================================================================== */
+    .jacob-pipeline {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.05fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: 0.6rem;
+      background-color: var(--bg-surface-alt);
+      padding: 0.9rem;
+      border-radius: var(--radius-md);
+      border: 1px dashed var(--border-color);
+      width: 100%;
+    }
+
+    .pipeline-node {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      width: 100%;
+    }
+
+    .pipeline-node .canvas-wrapper {
+      width: 100%;
+      max-width: 148px;
+      aspect-ratio: 1 / 1;
+      margin-bottom: 0.4rem;
+    }
+
+    .machine-box {
+      background: linear-gradient(145deg, #1e293b, #0f172a);
+      color: #f8fafc;
+      border: 2px solid #8b5cf6;
+      border-radius: var(--radius-md);
+      padding: 0.85rem 0.6rem;
+      text-align: center;
+      box-shadow: 0 6px 16px rgba(124, 58, 237, 0.24);
+    }
+
+    .arrow-badge {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--accent-primary);
+      text-align: center;
+    }
+
+    /* ==========================================================================
+       5. SEÇÃO 4: JUPYTER NOTEBOOK FUNCIONAL (CONTENÇÃO TOTAL NAS MARGENS)
+       ========================================================================== */
+    .nb-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.7rem;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 0.8rem 1rem;
+      margin-bottom: 1.1rem;
+      box-shadow: var(--shadow-sm);
+      width: 100%;
+    }
+
+    .nb-cell {
+      width: 100%;
+      max-width: 100%;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      margin-bottom: 1.2rem;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .nb-cell-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.55rem;
+      background-color: var(--bg-surface-alt);
+      padding: 0.6rem 0.9rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .nb-cell-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .nb-exec-count {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--accent-primary);
+      background-color: rgba(37, 99, 235, 0.12);
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    /* Bloco de código com rolagem horizontal interna para nunca alargar a página */
+    .nb-code-area {
+      width: 100%;
+      max-width: 100%;
+      background-color: var(--bg-code);
+      color: #e2e8f0;
+      padding: 0.9rem 1rem;
+      font-family: var(--font-mono);
+      font-size: clamp(0.74rem, 1.1vw, 0.82rem);
+      line-height: 1.52;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .nb-code-area pre {
+      margin: 0;
+      white-space: pre;
+    }
+
+    .nb-output-area {
+      display: none;
+      width: 100%;
+      max-width: 100%;
+      padding: 0.9rem 1rem;
+      border-top: 1px solid var(--border-color);
+      background-color: var(--bg-surface);
+      overflow: hidden;
+    }
+
+    .nb-output-area.visible {
+      display: block;
+      animation: fadeSlide 0.25s ease;
+    }
+
+    .nb-console {
+      width: 100%;
+      max-width: 100%;
+      background-color: var(--bg-surface-alt);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 0.7rem 0.85rem;
+      font-family: var(--font-mono);
+      font-size: clamp(0.73rem, 1.05vw, 0.8rem);
+      color: var(--text-primary);
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin-bottom: 0.85rem;
+    }
+
+    /* Painel 2x2 Responsivo do Matplotlib dentro da Célula 4 (nunca foge das margens) */
+    .nb-matplotlib-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+      gap: 0.85rem;
+      width: 100%;
+      max-width: 100%;
+    }
+
+    .nb-plot-card {
+      width: 100%;
+      background-color: var(--bg-surface-alt);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 0.55rem;
+      text-align: center;
+    }
+
+    .nb-plot-card h4 {
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 0.4rem;
+      color: var(--text-primary);
+    }
+
+    .kw { color: #c084fc; font-weight: 600; }
+    .fn { color: #60a5fa; }
+    .str { color: #34d399; }
+    .num { color: #fbbf24; }
+    .cm { color: #94a3b8; font-style: italic; }
+
+    /* ==========================================================================
+       6. RODAPÉ FIXO DE NAVEGAÇÃO & TOAST
+       ========================================================================== */
+    .presentation-footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      width: 100%;
+      background-color: var(--bg-surface);
+      border-top: 1px solid var(--border-color);
+      padding: 0.5rem clamp(0.75rem, 2vw, 1.35rem);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      z-index: 90;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 3.8rem;
+      right: 1rem;
+      left: auto;
+      max-width: calc(100vw - 2rem);
+      background-color: var(--text-primary);
+      color: var(--bg-surface);
+      padding: 0.55rem 0.9rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      z-index: 200;
+    }
+
+    #toast.show { opacity: 1; }
+
+    /* ==========================================================================
+       7. BREAKPOINTS DE RESPONSIVIDADE (MOBILE, TABLET E DESKTOP)
+       ========================================================================== */
+    @media (max-width: 768px) {
+      .jacob-pipeline {
+        grid-template-columns: 1fr;
+        justify-items: center;
+      }
+      .arrow-badge {
+        transform: rotate(90deg);
+        line-height: 1;
+      }
+      .pipeline-node .canvas-wrapper {
+        max-width: 165px;
+      }
+      .hint-keys {
+        display: none;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .nav-tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+      .nav-tabs .tab-btn:last-child {
+        grid-column: span 2;
+      }
+      .tab-btn {
+        justify-content: flex-start;
+        padding: 0.45rem 0.6rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CABEÇALHO & NAVEGAÇÃO -->
+  <header>
+    <div class="header-top">
+      <div class="brand">
+        <div class="brand-badge">CAP. 6 • GDL</div>
+        <div class="brand-title">
+          <h1>Normalizing Flow Models (RealNVP, GLOW &amp; FFJORD)</h1>
+          <span>Seminário Acadêmico Interativo — David Foster / Keras</span>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <button class="btn" id="btn-theme" title="Alternar Tema Claro/Escuro">🌓 Tema</button>
+        <button class="btn btn-primary" id="btn-fullscreen" title="Modo Apresentação em Tela Cheia">⛶ Tela Cheia</button>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" id="nav-tabs" aria-label="Navegação do Seminário">
+      <button class="tab-btn active" data-slide="0"><span class="tab-num">1</span> Máquina F.L.O.W.</button>
+      <button class="tab-btn" data-slide="1"><span class="tab-num">2</span> Folha Elástica</button>
+      <button class="tab-btn" data-slide="2"><span class="tab-num">3</span> RealNVP &amp; Pixels</button>
+      <button class="tab-btn" data-slide="3"><span class="tab-num">4</span> Notebook realnvp.ipynb</button>
+      <button class="tab-btn" data-slide="4"><span class="tab-num">5</span> GLOW &amp; FFJORD</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ========================================================================
+         SLIDE 1: A MÁQUINA F.L.O.W. & VISÃO GERAL
+         ======================================================================== -->
+    <section class="slide-section active" id="slide-0">
+      <div class="section-header">
+        <div class="section-kicker">Seção 1 • Intuição e Lugar no Aprendizado Profundo</div>
+        <h2>Jacob, a Máquina F.L.O.W. e os Modelos Generativos</h2>
+        <p>
+          Como ensinar uma rede neural a transformar imagens complexas em simples ruído organizado e, depois, percorrer o caminho exato de volta para gerar novas imagens inéditas sem perder nenhum pixel?
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <!-- Analogia Visual da Máquina de Jacob -->
+        <div class="card">
+          <h3>🎨 História de Jacob e a Máquina F.L.O.W.</h3>
+          <p style="font-size:0.88rem; color:var(--text-secondary); margin-bottom:0.8rem;">
+            Na parábola do Capítulo 6, Jacob possui uma caixa prateada chamada <strong>F.L.O.W.</strong> (<em>Finding Likenesses Of Watercolors</em>):
+          </p>
+
+          <div class="controls-bar" style="margin-bottom:0.85rem;">
+            <button class="btn btn-primary" id="btn-jacob-encode">1️⃣ Digitalizar (Ida)</button>
+            <button class="btn btn-secondary" id="btn-jacob-reconstruct">2️⃣ Recuperar Original</button>
+            <button class="btn btn-purple" id="btn-jacob-bell">🔔 3️⃣ Tocar o Sino (Gerar)</button>
+          </div>
+
+          <div class="jacob-pipeline">
+            <div class="pipeline-node">
+              <div class="canvas-wrapper">
+                <canvas id="canvas-jacob-art"></canvas>
+              </div>
+              <strong id="lbl-jacob-left" style="font-size:0.8rem;">Pintura em Aquarela</strong>
+            </div>
+
+            <div class="arrow-badge" id="jacob-arrow-1">➔</div>
+
+            <div class="machine-box">
+              <div style="font-size:1.35rem; margin-bottom:0.2rem;">⚙️</div>
+              <strong style="font-size:0.88rem; display:block;">MÁQUINA F.L.O.W.</strong>
+              <span id="lbl-jacob-machine" style="font-size:0.74rem; color:#38bdf8; display:block; margin-top:0.2rem;">100% Reversível</span>
+            </div>
+
+            <div class="arrow-badge" id="jacob-arrow-2">➔</div>
+
+            <div class="pipeline-node">
+              <div class="canvas-wrapper">
+                <canvas id="canvas-jacob-noise"></canvas>
+              </div>
+              <strong id="lbl-jacob-right" style="font-size:0.8rem;">Grade de Ruído (Sino)</strong>
+            </div>
+          </div>
+
+          <div class="callout-box" id="jacob-story-caption" style="margin-bottom:0;">
+            <strong>Passo 1 (Normalização):</strong> A aquarela entra pela frente da máquina e sai como uma grade organizada de números aleatórios (distribuição Gaussiana).
+          </div>
+        </div>
+
+        <!-- Comparação Entre Famílias Generativas -->
+        <div class="card">
+          <h3>🧭 Comparando as 4 Famílias de IA Generativa</h3>
+          <p style="font-size:0.88rem; color:var(--text-secondary); margin-bottom:0.8rem;">
+            Por que os <strong>Normalizing Flows</strong> ocupam um lugar especial entre os modelos generativos?
+          </p>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Família</th>
+                  <th>Como Funciona na Prática</th>
+                  <th>Reconstrução</th>
+                  <th>Geração</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>VAEs</strong></td>
+                  <td>Comprime a imagem num resumo menor; gera imagens levemente borradas.</td>
+                  <td><span class="badge badge-warn">Aproximada</span></td>
+                  <td><span class="badge badge-yes">Rápida</span></td>
+                </tr>
+                <tr>
+                  <td><strong>GANs</strong></td>
+                  <td>Um gerador e um detetive competem; nítidas, mas difíceis de treinar.</td>
+                  <td><span class="badge badge-no">Não reconstrói</span></td>
+                  <td><span class="badge badge-yes">Rápida</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Autoregressivos</strong></td>
+                  <td>Prevê um pixel ou palavra de cada vez olhando para os anteriores.</td>
+                  <td><span class="badge badge-no">Sem mapa</span></td>
+                  <td><span class="badge badge-no">Lenta</span></td>
+                </tr>
+                <tr class="highlight-row">
+                  <td><strong>Normalizing Flows</strong></td>
+                  <td><strong>Estica e dobra</strong> o espaço dos pixels com camadas 100% reversíveis.</td>
+                  <td><span class="badge badge-yes">Exata (Zero perda)</span></td>
+                  <td><span class="badge badge-yes">Rápida</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="callout-box" style="margin-bottom:0;">
+            <strong>Regra de Ouro:</strong> Em um Normalizing Flow, a imagem de entrada e a grade de ruído têm <strong>exatamente o mesmo tamanho</strong>. Nenhuma informação é descartada!
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         SLIDE 2: INTUIÇÃO VISUAL — ESTICANDO A IMAGEM SEM PERDER TINTA
+         ======================================================================== -->
+    <section class="slide-section" id="slide-1">
+      <div class="section-header">
+        <div class="section-kicker">Seção 2 • Conservação de Densidade sem Matemática Densa</div>
+        <h2>Esticando e Comprimindo uma Imagem como uma Folha de Borracha</h2>
+        <p>
+          Imagine pintar uma aquarela sobre uma folha elástica. Se você comprimir a folha para caber num quadrado menor, a tinta fica mais concentrada; se esticar, a tinta fica mais suave. O total de tinta nunca muda!
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>🖌️ Controles da Folha Elástica de Pixels</h3>
+          <p style="font-size:0.86rem; color:var(--text-secondary); margin-bottom:0.8rem;">
+            Exemplo visual do Capítulo 6: um retângulo de aquarela <strong>3 × 2</strong> comprimido para um quadrado padrão <strong>1 × 1</strong>:
+          </p>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Largura Horizontal: <strong id="lbl-stretch-x">1.0 unid.</strong></span>
+              <span>Original: 3.0</span>
+            </div>
+            <input type="range" id="slider-stretch-x" min="0.8" max="3.2" step="0.1" value="1.0" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Altura Vertical: <strong id="lbl-stretch-y">1.0 unid.</strong></span>
+              <span>Original: 2.0</span>
+            </div>
+            <input type="range" id="slider-stretch-y" min="0.8" max="2.5" step="0.1" value="1.0" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Inclinação Lateral (Dobra): <strong id="lbl-skew-img">0.0</strong></span>
+              <span>Desliza linhas</span>
+            </div>
+            <input type="range" id="slider-skew-img" min="-0.6" max="0.6" step="0.1" value="0.0" />
+          </div>
+
+          <div class="controls-bar" style="margin-bottom:0.85rem;">
+            <button class="btn btn-primary" id="btn-preset-compress">📦 Comprimir 1×1 (Livro)</button>
+            <button class="btn" id="btn-preset-original">↺ Original (3×2)</button>
+          </div>
+
+          <div class="callout-box" id="ink-conservation-summary" style="margin-bottom:0;"></div>
+        </div>
+
+        <div class="card">
+          <h3>🖼️ Imagem Original vs. Imagem Transformada</h3>
+          <div class="canvas-wrapper" style="height: 320px;">
+            <canvas id="canvas-rubber-sheet"></canvas>
+          </div>
+          <p style="font-size:0.82rem; color:var(--text-muted); margin-top:0.6rem;">
+            <strong>Por que isso importa?</strong> Quando a rede neural comprime ou estica os pixels, ela registra o <strong>"Fator de Esticamento"</strong> (<em>Determinante Jacobiano</em>) para manter a distribuição perfeitamente calibrada.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         SLIDE 3: COMO O REALNVP TRANSFORMA IMAGENS (COUPLING LAYERS)
+         ======================================================================== -->
+    <section class="slide-section" id="slide-2">
+      <div class="section-header">
+        <div class="section-kicker">Seção 3 • Arquitetura RealNVP (Dinh et al., 2017)</div>
+        <h2>Como o RealNVP Transforma Imagens Passo a Passo?</h2>
+        <p>
+          Em cada camada, o RealNVP <strong>congela metade dos pixels (🔒)</strong> e usa esses pixels como guia para <strong>esticar e deslocar a outra metade (🎨)</strong>. Na camada seguinte, ele inverte quem fica congelado!
+        </p>
+      </div>
+
+      <!-- Parte 1: Simulador em Grade de Pixels -->
+      <div class="card" style="margin-bottom:1.15rem;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.65rem; margin-bottom:0.85rem;">
+          <div>
+            <h3 style="margin:0;">🧩 Grade de Pixels 8×8: Congelar Metade (🔒) &amp; Transformar Metade (🎨)</h3>
+            <p style="font-size:0.84rem; color:var(--text-secondary);">
+              Veja como um rosto 8×8 vira ruído latente e depois é reconstruído 100% igual alternando máscaras!
+            </p>
+          </div>
+
+          <div class="controls-bar">
+            <button class="btn btn-primary" id="btn-img-step-fwd">➡️ Avançar Camada</button>
+            <button class="btn btn-secondary" id="btn-img-step-inv">⬅️ Voltar Camada</button>
+            <button class="btn" id="btn-img-reset">↺ Reiniciar</button>
+          </div>
+        </div>
+
+        <div class="grid-3" style="align-items:center;">
+          <div style="text-align:center;">
+            <div class="canvas-wrapper" style="max-width: 230px; height: 230px; margin: 0 auto;">
+              <canvas id="canvas-pixel-mask"></canvas>
+            </div>
+            <strong id="lbl-mask-role" style="font-size:0.82rem; display:block; margin-top:0.4rem;">Próxima Máscara: Esquerda 🔒 | Direita 🎨</strong>
+          </div>
+
+          <div class="callout-box" id="pixel-step-explanation" style="margin:0;"></div>
+
+          <div style="text-align:center;">
+            <div class="canvas-wrapper" style="max-width: 230px; height: 230px; margin: 0 auto;">
+              <canvas id="canvas-pixel-result"></canvas>
+            </div>
+            <strong id="lbl-pixel-stage" style="font-size:0.82rem; display:block; margin-top:0.4rem;">Estágio 0: Imagem Original Nítida</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Parte 2: Simulador Two Moons -->
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.65rem; margin-bottom:0.75rem;">
+          <div>
+            <h3 style="margin:0;">🌙 Exemplo Prático do Livro: Transformando "Two Moons"</h3>
+            <p style="font-size:0.84rem; color:var(--text-secondary);">
+              Arraste o controle para acompanhar as 6 camadas alternadas dobrando duas luas até virarem uma nuvem Gaussiana e gerando novas amostras!
+            </p>
+          </div>
+          <div class="controls-bar">
+            <button class="btn btn-purple" id="btn-sample-moons">✨ Sortear &amp; Gerar Luas</button>
+            <button class="btn" id="btn-animate-layers">▶ Animar Camadas</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Progresso: <strong id="lbl-layer-step">Camada 0.0 / 6.0</strong></span>
+            <span>Operação: <strong id="lbl-active-mask">Dados Originais</strong></span>
+          </div>
+          <input type="range" id="slider-layers" min="0" max="6" step="0.05" value="0" />
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <div class="canvas-wrapper" style="height: 260px;">
+              <canvas id="canvas-moons-forward"></canvas>
+            </div>
+            <p style="text-align:center; font-size:0.8rem; color:var(--text-muted); margin-top:0.35rem;">
+              <strong>Ida (Normalização):</strong> As duas luas se desdobram até formarem uma nuvem circular padrão.
+            </p>
+          </div>
+          <div>
+            <div class="canvas-wrapper" style="height: 260px;">
+              <canvas id="canvas-moons-inverse"></canvas>
+            </div>
+            <p style="text-align:center; font-size:0.8rem; color:var(--text-muted); margin-top:0.35rem;">
+              <strong>Volta (Geração):</strong> Pontos sorteados na nuvem são dobrados de volta em novas luas!
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         SLIDE 4: NOTEBOOK realnvp.ipynb FUNCIONAL (100% ENQUADRADO NAS MARGENS)
+         ======================================================================== -->
+    <section class="slide-section" id="slide-3">
+      <div class="section-header">
+        <div class="section-kicker">Seção 4 • Código Funcional do Repositório Oficial</div>
+        <h2>Jupyter Notebook Interativo: <code>06_normflow/01_realnvp/realnvp.ipynb</code></h2>
+        <p>
+          Clique em <strong>"▶ Executar Célula"</strong> ou em <strong>"▶ Executar Todas as Células"</strong> para rodar o fluxo completo e visualizar os gráficos diretamente dentro das margens de cada célula.
+        </p>
+      </div>
+
+      <div class="nb-toolbar">
+        <div style="font-size:0.84rem;">
+          <strong>Kernel:</strong> <code>Python 3.10 • TensorFlow + TFP</code>
+          <span id="nb-status-badge" class="badge badge-yes" style="margin-left:0.4rem;">Pronto</span>
+        </div>
+        <div class="controls-bar">
+          <button class="btn btn-primary" id="btn-run-all-cells">▶ Executar Todas as Células</button>
+          <button class="btn" id="btn-clear-outputs">🧹 Limpar</button>
+          <button class="btn btn-secondary" id="btn-copy-full-nb">📋 Copiar Código</button>
+        </div>
+      </div>
+
+      <!-- CÉLULA 1 -->
+      <div class="nb-cell" id="cell-1">
+        <div class="nb-cell-header">
+          <div class="nb-cell-title">
+            <span class="nb-exec-count" id="exec-cnt-1">In [ ]:</span>
+            <span>Célula 1 — Imports, Parâmetros e Dataset Two Moons</span>
+          </div>
+          <button class="btn btn-primary btn-run-cell" data-cell="1">▶ Executar Célula</button>
+        </div>
+        <div class="nb-code-area"><pre><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+<span class="kw">from</span> sklearn <span class="kw">import</span> datasets
+<span class="kw">import</span> tensorflow <span class="kw">as</span> tf
+<span class="kw">from</span> tensorflow.keras <span class="kw">import</span> models, layers, regularizers, metrics, optimizers
+<span class="kw">import</span> tensorflow_probability <span class="kw">as</span> tfp
+
+COUPLING_DIM = <span class="num">256</span>
+COUPLING_LAYERS = <span class="num">2</span>
+INPUT_DIM = <span class="num">2</span>
+REGULARIZATION = <span class="num">0.01</span>
+BATCH_SIZE = <span class="num">256</span>
+EPOCHS = <span class="num">300</span>
+
+data = datasets.<span class="fn">make_moons</span>(<span class="num">30000</span>, noise=<span class="num">0.05</span>)[<span class="num">0</span>].<span class="fn">astype</span>(<span class="str">"float32"</span>)
+norm = layers.<span class="fn">Normalization</span>()
+norm.<span class="fn">adapt</span>(data)
+normalized_data = <span class="fn">norm</span>(data)
+<span class="fn">print</span>(<span class="str">"Shape:"</span>, normalized_data.shape, <span class="str">"| Média:"</span>, np.mean(normalized_data, axis=<span class="num">0</span>).round(<span class="num">2</span>))</pre></div>
+        <div class="nb-output-area" id="out-cell-1">
+          <div class="nb-console">Shape: (30000, 2) | Média: [-0.  0.] | Desvio Padrão: [1. 1.]</div>
+          <div class="canvas-wrapper" style="height: 230px;">
+            <canvas id="canvas-nb-cell1"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- CÉLULA 2 -->
+      <div class="nb-cell" id="cell-2">
+        <div class="nb-cell-header">
+          <div class="nb-cell-title">
+            <span class="nb-exec-count" id="exec-cnt-2">In [ ]:</span>
+            <span>Célula 2 — Camada Coupling(s, t) e Arquitetura RealNVP</span>
+          </div>
+          <button class="btn btn-primary btn-run-cell" data-cell="2">▶ Executar Célula</button>
+        </div>
+        <div class="nb-code-area"><pre><span class="kw">def</span> <span class="fn">Coupling</span>(input_dim, coupling_dim, regularization):
+    input_layer = layers.<span class="fn">Input</span>(shape=input_dim)
+    s = input_layer
+    <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(<span class="num">4</span>):
+        s = layers.<span class="fn">Dense</span>(coupling_dim, activation=<span class="str">"relu"</span>, kernel_regularizer=regularizers.<span class="fn">l2</span>(regularization))(s)
+    s_out = layers.<span class="fn">Dense</span>(input_dim, activation=<span class="str">"tanh"</span>, kernel_regularizer=regularizers.<span class="fn">l2</span>(regularization))(s)
+
+    t = input_layer
+    <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(<span class="num">4</span>):
+        t = layers.<span class="fn">Dense</span>(coupling_dim, activation=<span class="str">"relu"</span>, kernel_regularizer=regularizers.<span class="fn">l2</span>(regularization))(t)
+    t_out = layers.<span class="fn">Dense</span>(input_dim, activation=<span class="str">"linear"</span>, kernel_regularizer=regularizers.<span class="fn">l2</span>(regularization))(t)
+    <span class="kw">return</span> models.<span class="fn">Model</span>(inputs=input_layer, outputs=[s_out, t_out])
+
+<span class="kw">class</span> <span class="fn">RealNVP</span>(models.Model):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, input_dim, coupling_layers, coupling_dim, regularization):
+        <span class="fn">super</span>(RealNVP, self).<span class="fn">__init__</span>()
+        self.coupling_layers = coupling_layers
+        self.distribution = tfp.distributions.<span class="fn">MultivariateNormalDiag</span>(loc=[<span class="num">0.0</span>, <span class="num">0.0</span>], scale_diag=[<span class="num">1.0</span>, <span class="num">1.0</span>])
+        self.masks = np.<span class="fn">array</span>([[<span class="num">0</span>, <span class="num">1</span>], [<span class="num">1</span>, <span class="num">0</span>]] * (coupling_layers // <span class="num">2</span>), dtype=<span class="str">"float32"</span>)
+        self.loss_tracker = metrics.<span class="fn">Mean</span>(name=<span class="str">"loss"</span>)
+        self.layers_list = [<span class="fn">Coupling</span>(input_dim, coupling_dim, regularization) <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(coupling_layers)]
+
+    <span class="kw">def</span> <span class="fn">call</span>(self, x, training=<span class="kw">True</span>):
+        log_det_inv, direction = <span class="num">0</span>, (<span class="num">-1</span> <span class="kw">if</span> training <span class="kw">else</span> <span class="num">1</span>)
+        <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(self.coupling_layers)[::direction]:
+            x_masked = x * self.masks[i]
+            reversed_mask = <span class="num">1</span> - self.masks[i]
+            s, t = self.layers_list[i](x_masked)
+            s *= reversed_mask
+            t *= reversed_mask
+            gate = (direction - <span class="num">1</span>) / <span class="num">2</span>
+            x = reversed_mask * (x * tf.<span class="fn">exp</span>(direction * s) + direction * t * tf.<span class="fn">exp</span>(gate * s)) + x_masked
+            log_det_inv += gate * tf.<span class="fn">reduce_sum</span>(s, axis=<span class="num">1</span>)
+        <span class="kw">return</span> x, log_det_inv
+
+model = <span class="fn">RealNVP</span>(INPUT_DIM, COUPLING_LAYERS, COUPLING_DIM, REGULARIZATION)
+model.<span class="fn">compile</span>(optimizer=optimizers.<span class="fn">Adam</span>(learning_rate=<span class="num">0.0001</span>))</pre></div>
+        <div class="nb-output-area" id="out-cell-2">
+          <div class="nb-console">Modelo RealNVP compilado com sucesso!
+Máscaras alternadas: [[0. 1.], [1. 0.]] | Parâmetros treináveis: 794,632</div>
+        </div>
+      </div>
+
+      <!-- CÉLULA 3 -->
+      <div class="nb-cell" id="cell-3">
+        <div class="nb-cell-header">
+          <div class="nb-cell-title">
+            <span class="nb-exec-count" id="exec-cnt-3">In [ ]:</span>
+            <span>Célula 3 — Treinamento (300 Épocas) &amp; Curva epoch_loss</span>
+          </div>
+          <button class="btn btn-primary btn-run-cell" data-cell="3">▶ Executar Célula</button>
+        </div>
+        <div class="nb-code-area"><pre>history = model.<span class="fn">fit</span>(normalized_data, batch_size=BATCH_SIZE, epochs=EPOCHS, verbose=<span class="num">2</span>)</pre></div>
+        <div class="nb-output-area" id="out-cell-3">
+          <div class="nb-console">Epoch 1/300   - loss: 2.5841
+Epoch 100/300 - loss: 1.9012
+Epoch 200/300 - loss: 1.7180
+Epoch 300/300 - loss: 1.7032  [Treinamento Concluído ✓]</div>
+          <div class="canvas-wrapper" style="height: 220px;">
+            <canvas id="canvas-nb-loss"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- CÉLULA 4: PAINEL MATPLOTLIB 2x2 RESPONSIVO EM SUB-CARDS -->
+      <div class="nb-cell" id="cell-4">
+        <div class="nb-cell-header">
+          <div class="nb-cell-title">
+            <span class="nb-exec-count" id="exec-cnt-4">In [ ]:</span>
+            <span>Célula 4 — Resultados: Data Space X, f(X), Latent Space Z e g(Z)</span>
+          </div>
+          <div class="controls-bar">
+            <button class="btn" id="btn-toggle-nb-epoch">Alternar: Antes (Época 0) vs. Depois (Época 300)</button>
+            <button class="btn btn-primary btn-run-cell" data-cell="4">▶ Executar Célula</button>
+          </div>
+        </div>
+        <div class="nb-code-area"><pre>z, _ = <span class="fn">model</span>(normalized_data)
+samples = model.distribution.<span class="fn">sample</span>(<span class="num">3000</span>)
+x, _ = model.<span class="fn">predict</span>(samples)
+
+<span class="cm"># Visualização dos 4 quadrantes: Data space X | f(x) | Latent space Z | g(z)</span>
+fig, axes = plt.<span class="fn">subplots</span>(<span class="num">2</span>, <span class="num">2</span>, figsize=(<span class="num">10</span>, <span class="num">8</span>))</pre></div>
+        <div class="nb-output-area" id="out-cell-4">
+          <div style="font-size:0.82rem; font-weight:700; color:var(--accent-primary); margin-bottom:0.65rem;" id="lbl-nb-epoch-status">
+            Exibindo: Modelo Treinado (Época 300)
+          </div>
+          <div class="nb-matplotlib-grid">
+            <div class="nb-plot-card">
+              <h4>Data space X (Entrada)</h4>
+              <div class="canvas-wrapper" style="height: 185px;">
+                <canvas id="canvas-nb-sub-0"></canvas>
+              </div>
+            </div>
+            <div class="nb-plot-card">
+              <h4 id="title-nb-sub-1">f(x) — Mapeado para Z</h4>
+              <div class="canvas-wrapper" style="height: 185px;">
+                <canvas id="canvas-nb-sub-1"></canvas>
+              </div>
+            </div>
+            <div class="nb-plot-card">
+              <h4>Latent space Z (Gaussiana)</h4>
+              <div class="canvas-wrapper" style="height: 185px;">
+                <canvas id="canvas-nb-sub-2"></canvas>
+              </div>
+            </div>
+            <div class="nb-plot-card">
+              <h4 id="title-nb-sub-3">g(z) — Novas Luas Geradas</h4>
+              <div class="canvas-wrapper" style="height: 185px;">
+                <canvas id="canvas-nb-sub-3"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         SLIDE 5: EVOLUÇÕES VISUAIS — GLOW & FFJORD
+         ======================================================================== -->
+    <section class="slide-section" id="slide-4">
+      <div class="section-header">
+        <div class="section-kicker">Seção 5 • Rostos Fotorrealistas e Fluxos Contínuos</div>
+        <h2>Evoluções do RealNVP: GLOW (NeurIPS 2018) &amp; FFJORD (ICLR 2019)</h2>
+        <p>
+          Como os pesquisadores levaram os fluxos normalizadores para gerar retratos humanos em alta resolução e transformações fluidas sem camadas discretas?
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <!-- GLOW -->
+        <div class="card">
+          <h3>✨ GLOW: Misturador Reversível de Canais (Conv 1×1)</h3>
+          <p style="font-size:0.88rem; color:var(--text-secondary); margin-bottom:0.75rem;">
+            O <strong>GLOW</strong> substituiu a inversão fixa de canais por uma <strong>Convolução Invertível 1×1</strong> — um mixer de cores aprendível e 100% reversível, capaz de gerar rostos humanos realistas.
+          </p>
+
+          <div class="controls-bar" style="margin-bottom:0.75rem;">
+            <button class="btn btn-primary" id="btn-glow-mix">🎨 Misturar Canais (Conv 1×1)</button>
+            <button class="btn btn-secondary" id="btn-glow-unmix">↺ Reverter Mistura (Inversa)</button>
+          </div>
+
+          <div class="canvas-wrapper" style="height: 255px;">
+            <canvas id="canvas-glow-demo"></canvas>
+          </div>
+
+          <div class="callout-box" style="margin-bottom:0;">
+            <strong>Por que funciona?</strong> Como cada pixel é multiplicado pela mesma matriz invertível, a rede aprende a combinar cores e traços livremente e desfaz tudo no caminho inverso!
+          </div>
+        </div>
+
+        <!-- FFJORD -->
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.5rem;">
+            <h3 style="margin:0;">🌊 FFJORD: Fluxo Contínuo como Tinta na Água</h3>
+            <button class="btn btn-primary" id="btn-ffjord-toggle">⏸ Pausar</button>
+          </div>
+          <p style="font-size:0.88rem; color:var(--text-secondary); margin-bottom:0.75rem;">
+            Em vez de saltos discretos entre camadas, o <strong>FFJORD</strong> modela infinitos passos suaves: os pontos deslizam continuamente de uma nuvem Gaussiana (<code>t = 0</code>) até os dados finais (<code>t = 1</code>).
+          </p>
+
+          <div class="canvas-wrapper" style="height: 255px;">
+            <canvas id="canvas-ffjord"></canvas>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.35rem; font-size:0.8rem; color:var(--text-muted); margin-top:0.45rem;">
+            <span>Tempo Contínuo: <strong id="lbl-ffjord-t">t = 0.00</strong></span>
+            <span>Trajetória suave e reversível (t = 0 ↔ t = 1)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- RODAPÉ DE CONTROLE DE SLIDES -->
+  <footer class="presentation-footer">
+    <div>
+      <span id="slide-indicator" style="font-weight:700; color:var(--text-primary);">Slide 1 de 5</span>
+      <span class="hint-keys"> • Use as setas <strong>←</strong> e <strong>→</strong> para navegar</span>
+    </div>
+    <div class="controls-bar">
+      <button class="btn" id="btn-prev-slide">← Anterior</button>
+      <button class="btn btn-primary" id="btn-next-slide">Próximo →</button>
+    </div>
+  </footer>
+
+  <div id="toast"></div>
+
+  <script>
+    /* ==========================================================================
+       1. ESTADO GLOBAL, NAVEGAÇÃO & REDIMENSIONAMENTO SEGURO DE CANVAS
+       ========================================================================== */
+    const state = {
+      currentSlide: 0,
+      totalSlides: 5,
+      theme: 'light',
+      jacobMode: 'encode',
+      pixelStage: 0,
+      nbTrainedEpoch: true,
+      glowMixed: false,
+      ffjordRunning: true,
+      ffjordTime: 0,
+      ffjordDir: 1
+    };
+
+    const slideSections = document.querySelectorAll('.slide-section');
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    const slideIndicator = document.getElementById('slide-indicator');
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2300);
+    }
+
+    /* Ajusta o canvas exatamente ao tamanho do seu wrapper pai sem jamais estourar */
+    function fitCanvasToWrapper(canvas) {
+      if (!canvas || !canvas.parentElement) return null;
+      const wrapper = canvas.parentElement;
+      const rect = wrapper.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return null;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetW = Math.floor(rect.width * dpr);
+      const targetH = Math.floor(rect.height * dpr);
+
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, width: rect.width, height: rect.height };
+    }
+
+    function renderActiveSlide() {
+      const idx = state.currentSlide;
+      if (idx === 0) renderJacobCanvases();
+      if (idx === 1) renderRubberSheet();
+      if (idx === 2) { renderPixelCouplingDemo(); renderMoonsCanvases(); }
+      if (idx === 3) renderVisibleNotebookCanvases();
+      if (idx === 4) renderGlowDemo();
+    }
+
+    function goToSlide(index) {
+      if (index < 0) index = 0;
+      if (index >= state.totalSlides) index = state.totalSlides - 1;
+      state.currentSlide = index;
+
+      slideSections.forEach((sec, idx) => sec.classList.toggle('active', idx === index));
+      tabButtons.forEach((btn, idx) => btn.classList.toggle('active', idx === index));
+      slideIndicator.textContent = `Slide ${index + 1} de ${state.totalSlides}`;
+
+      requestAnimationFrame(renderActiveSlide);
+    }
+
+    tabButtons.forEach(btn => btn.addEventListener('click', () => goToSlide(Number(btn.dataset.slide))));
+    document.getElementById('btn-prev-slide').addEventListener('click', () => goToSlide(state.currentSlide - 1));
+    document.getElementById('btn-next-slide').addEventListener('click', () => goToSlide(state.currentSlide + 1));
+
+    document.addEventListener('keydown', (e) => {
+      if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      if (e.key === 'ArrowRight') goToSlide(state.currentSlide + 1);
+      if (e.key === 'ArrowLeft') goToSlide(state.currentSlide - 1);
+    });
+
+    document.getElementById('btn-theme').addEventListener('click', () => {
+      state.theme = state.theme === 'light' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', state.theme);
+      requestAnimationFrame(renderActiveSlide);
+      showToast(`Tema ${state.theme === 'dark' ? 'Escuro' : 'Claro'} ativado`);
+    });
+
+    document.getElementById('btn-fullscreen').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => showToast('Tela cheia bloqueada pelo navegador'));
+      } else {
+        document.exitFullscreen();
+      }
+    });
+
+    /* ==========================================================================
+       2. SLIDE 1: MÁQUINA F.L.O.W. COM AQUARELA EM CANVAS RESPONSIVO
+       ========================================================================== */
+    function drawWatercolorPainting(ctx, w, h, variant = 0) {
+      ctx.fillStyle = variant === 0 ? '#fef3c7' : '#e0f2fe';
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.fillStyle = variant === 0 ? 'rgba(245, 158, 11, 0.78)' : 'rgba(236, 72, 153, 0.75)';
+      ctx.beginPath();
+      ctx.arc(w * 0.72, h * 0.28, w * 0.14, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = variant === 0 ? 'rgba(37, 99, 235, 0.65)' : 'rgba(13, 148, 136, 0.68)';
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.75);
+      ctx.quadraticCurveTo(w * 0.35, h * 0.32, w * 0.7, h * 0.75);
+      ctx.lineTo(w, h * 0.75);
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = variant === 0 ? 'rgba(16, 185, 129, 0.72)' : 'rgba(124, 58, 237, 0.68)';
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.85);
+      ctx.quadraticCurveTo(w * 0.65, h * 0.42, w, h * 0.78);
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawGaussianNoiseGrid(ctx, w, h, seed = 10) {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, w, h);
+      const cell = Math.max(8, Math.floor(w / 14));
+      let s = seed;
+      for (let y = 0; y < h; y += cell) {
+        for (let x = 0; x < w; x += cell) {
+          s = (s * 1664525 + 1013904223) % 4294967296;
+          const r = (s >> 16) & 255;
+          s = (s * 1664525 + 1013904223) % 4294967296;
+          const g = (s >> 16) & 255;
+          s = (s * 1664525 + 1013904223) % 4294967296;
+          const b = (s >> 16) & 255;
+          ctx.fillStyle = `rgb(${r},${g},${b})`;
+          ctx.fillRect(x + 1, y + 1, cell - 2, cell - 2);
+        }
+      }
+    }
+
+    function renderJacobCanvases() {
+      const infArt = fitCanvasToWrapper(document.getElementById('canvas-jacob-art'));
+      const infNoise = fitCanvasToWrapper(document.getElementById('canvas-jacob-noise'));
+      if (!infArt || !infNoise) return;
+
+      if (state.jacobMode === 'encode') {
+        drawWatercolorPainting(infArt.ctx, infArt.width, infArt.height, 0);
+        drawGaussianNoiseGrid(infNoise.ctx, infNoise.width, infNoise.height, 42);
+        document.getElementById('jacob-arrow-1').textContent = '➔';
+        document.getElementById('jacob-arrow-2').textContent = '➔';
+        document.getElementById('lbl-jacob-left').textContent = 'Pintura Original';
+        document.getElementById('lbl-jacob-right').textContent = 'Grade de Ruído Latente';
+        document.getElementById('lbl-jacob-machine').textContent = 'Ida: Normalizando';
+        document.getElementById('jacob-story-caption').innerHTML =
+          '<strong>Passo 1 (Digitalizar / Normalizar):</strong> A aquarela entra pela frente da máquina e sai como uma grade organizada de números aleatórios (distribuição Gaussiana).';
+      } else if (state.jacobMode === 'reconstruct') {
+        drawWatercolorPainting(infArt.ctx, infArt.width, infArt.height, 0);
+        drawGaussianNoiseGrid(infNoise.ctx, infNoise.width, infNoise.height, 42);
+        document.getElementById('jacob-arrow-1').textContent = '⬅';
+        document.getElementById('jacob-arrow-2').textContent = '⬅';
+        document.getElementById('lbl-jacob-left').textContent = 'Recuperada (100% Igual!)';
+        document.getElementById('lbl-jacob-right').textContent = 'Números Inseridos Atrás';
+        document.getElementById('lbl-jacob-machine').textContent = 'Volta: Inversão Exata';
+        document.getElementById('jacob-story-caption').innerHTML =
+          '<strong>Passo 2 (Invertibilidade Exata):</strong> Ao inserir a lista de números pelo verso da máquina, cada passo é desfeito e a pintura original retorna sem nenhum borrão!';
+      } else {
+        drawWatercolorPainting(infArt.ctx, infArt.width, infArt.height, 1);
+        drawGaussianNoiseGrid(infNoise.ctx, infNoise.width, infNoise.height, 999);
+        document.getElementById('jacob-arrow-1').textContent = '⬅';
+        document.getElementById('jacob-arrow-2').textContent = '⬅';
+        document.getElementById('lbl-jacob-left').textContent = 'Nova Aquarela Inédita!';
+        document.getElementById('lbl-jacob-right').textContent = 'Vibração do Sino';
+        document.getElementById('lbl-jacob-machine').textContent = 'Geração: Sino Gaussiano';
+        document.getElementById('jacob-story-caption').innerHTML =
+          '<strong>Passo 3 (Tocar o Sino / Geração):</strong> Ao bater no sino Gaussiano, novos números aleatórios entram pelo verso e geram uma pintura inédita no mesmo estilo!';
+      }
+    }
+
+    document.getElementById('btn-jacob-encode').addEventListener('click', () => { state.jacobMode = 'encode'; renderJacobCanvases(); });
+    document.getElementById('btn-jacob-reconstruct').addEventListener('click', () => { state.jacobMode = 'reconstruct'; renderJacobCanvases(); });
+    document.getElementById('btn-jacob-bell').addEventListener('click', () => { state.jacobMode = 'bell'; renderJacobCanvases(); });
+
+    /* ==========================================================================
+       3. SLIDE 2: FOLHA ELÁSTICA DE PIXELS (CONSERVAÇÃO DE DENSIDADE)
+       ========================================================================== */
+    const sldStretchX = document.getElementById('slider-stretch-x');
+    const sldStretchY = document.getElementById('slider-stretch-y');
+    const sldSkewImg = document.getElementById('slider-skew-img');
+
+    function renderRubberSheet() {
+      const wNew = parseFloat(sldStretchX.value);
+      const hNew = parseFloat(sldStretchY.value);
+      const skew = parseFloat(sldSkewImg.value);
+
+      document.getElementById('lbl-stretch-x').textContent = `${wNew.toFixed(1)} unid.`;
+      document.getElementById('lbl-stretch-y').textContent = `${hNew.toFixed(1)} unid.`;
+      document.getElementById('lbl-skew-img').textContent = skew.toFixed(1);
+
+      const origArea = 6.0;
+      const newArea = wNew * hNew;
+      const concentration = origArea / newArea;
+
+      document.getElementById('ink-conservation-summary').innerHTML = `
+        <strong>Balanço Visual da Tinta (Conservação de Probabilidade):</strong><br>
+        • Área Original: <strong>6.0</strong> &nbsp;→&nbsp; Área Atual: <strong>${newArea.toFixed(2)}</strong><br>
+        • Concentração da Tinta: <strong>${concentration.toFixed(2)}×</strong> mais intensa<br>
+        • Total de Tinta Conservado: <strong>100% (Integral = 1.00)</strong> ✓
+      `;
+
+      const info = fitCanvasToWrapper(document.getElementById('canvas-rubber-sheet'));
+      if (!info) return;
+      const { ctx, width, height } = info;
+      const isDark = state.theme === 'dark';
+      const textColor = isDark ? '#f1f5f9' : '#0f172a';
+      const gridColor = isDark ? '#334155' : '#cbd5e1';
+
+      ctx.clearRect(0, 0, width, height);
+      const halfW = width / 2;
+
+      function drawGridBox(offsetX, title) {
+        const padL = 22, padR = 14, padT = 36, padB = 24;
+        const plotW = halfW - padL - padR;
+        const plotH = height - padT - padB;
+        ctx.fillStyle = textColor;
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(title, offsetX + halfW / 2, 20);
+
+        ctx.strokeStyle = gridColor;
+        ctx.lineWidth = 1;
+        for (let i = 0; i <= 4; i++) {
+          const x = offsetX + padL + (i / 4) * plotW;
+          ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+        }
+        for (let j = 0; j <= 3; j++) {
+          const y = padT + plotH - (j / 3) * plotH;
+          ctx.beginPath(); ctx.moveTo(offsetX + padL, y); ctx.lineTo(offsetX + padL + plotW, y); ctx.stroke();
+        }
+        return { padL, padT, plotW, plotH };
+      }
+
+      const cols = 12, rows = 8;
+      const axL = drawGridBox(0, 'Original (3 × 2)');
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const u = c / cols, v = r / rows;
+          ctx.fillStyle = `rgba(${Math.round(40 + 180 * u)}, ${Math.round(90 + 130 * v)}, ${Math.round(220 - 110 * u)}, 0.72)`;
+          const x = axL.padL + ((0.4 + 3.0 * u) / 4) * axL.plotW;
+          const y = axL.padT + axL.plotH - ((0.4 + 2.0 * (v + 1 / rows)) / 3) * axL.plotH;
+          ctx.fillRect(x, y, Math.max(1, ((3.0 / cols) / 4) * axL.plotW - 1), Math.max(1, ((2.0 / rows) / 3) * axL.plotH - 1));
+        }
+      }
+
+      ctx.strokeStyle = gridColor;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(halfW, 12); ctx.lineTo(halfW, height - 12); ctx.stroke();
+
+      const axR = drawGridBox(halfW, `Transformada (${wNew.toFixed(1)} × ${hNew.toFixed(1)})`);
+      const alphaAdj = Math.min(0.98, Math.max(0.28, 0.55 * Math.sqrt(concentration)));
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const u0 = c / cols, u1 = (c + 1) / cols;
+          const v0 = r / rows, v1 = (r + 1) / rows;
+          ctx.fillStyle = `rgba(${Math.round(40 + 180 * u0)}, ${Math.round(90 + 130 * v0)}, ${Math.round(220 - 110 * u0)}, ${alphaAdj.toFixed(2)})`;
+
+          const mapPt = (u, v) => {
+            const py = 0.3 + hNew * v;
+            const px = 0.3 + wNew * u + skew * (hNew * v);
+            return [
+              halfW + axR.padL + (px / 4) * axR.plotW,
+              axR.padT + axR.plotH - (py / 3) * axR.plotH
+            ];
+          };
+          const p0 = mapPt(u0, v0), p1 = mapPt(u1, v0), p2 = mapPt(u1, v1), p3 = mapPt(u0, v1);
+          ctx.beginPath();
+          ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]);
+          ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+    }
+
+    [sldStretchX, sldStretchY, sldSkewImg].forEach(el => el.addEventListener('input', renderRubberSheet));
+    document.getElementById('btn-preset-compress').addEventListener('click', () => {
+      sldStretchX.value = 1.0; sldStretchY.value = 1.0; sldSkewImg.value = 0.0;
+      renderRubberSheet();
+    });
+    document.getElementById('btn-preset-original').addEventListener('click', () => {
+      sldStretchX.value = 3.0; sldStretchY.value = 2.0; sldSkewImg.value = 0.0;
+      renderRubberSheet();
+    });
+
+    /* ==========================================================================
+       4. SLIDE 3: GRADE DE PIXELS 8x8 & TWO MOONS
+       ========================================================================== */
+    const faceGrid8x8 = [
+      [0.15, 0.20, 0.85, 0.85, 0.85, 0.85, 0.20, 0.15],
+      [0.20, 0.85, 0.95, 0.95, 0.95, 0.95, 0.85, 0.20],
+      [0.85, 0.95, 0.10, 0.95, 0.95, 0.10, 0.95, 0.85],
+      [0.85, 0.95, 0.95, 0.95, 0.95, 0.95, 0.95, 0.85],
+      [0.85, 0.95, 0.95, 0.70, 0.70, 0.95, 0.95, 0.85],
+      [0.85, 0.95, 0.25, 0.95, 0.95, 0.25, 0.95, 0.85],
+      [0.20, 0.85, 0.95, 0.25, 0.25, 0.95, 0.85, 0.20],
+      [0.15, 0.20, 0.85, 0.85, 0.85, 0.85, 0.20, 0.15]
+    ];
+
+    function getTransformedFacePixel(r, c, stage) {
+      let val = faceGrid8x8[r][c];
+      for (let s = 1; s <= stage; s++) {
+        const isOddLayer = s % 2 === 1;
+        const isTargetHalf = isOddLayer ? (c >= 4) : (c < 4);
+        if (isTargetHalf) {
+          const guide = faceGrid8x8[r][7 - c];
+          const pseudo = Math.abs(Math.sin((r + 1) * 12.9898 + (c + 1) * 78.233 + s * 43.12));
+          val = (val * 0.45 + guide * 0.25 + pseudo * 0.65) % 1.0;
+        }
+      }
+      return val;
+    }
+
+    function renderPixelCouplingDemo() {
+      const stage = state.pixelStage;
+      const infM = fitCanvasToWrapper(document.getElementById('canvas-pixel-mask'));
+      const infR = fitCanvasToWrapper(document.getElementById('canvas-pixel-result'));
+      if (!infM || !infR) return;
+
+      {
+        const { ctx, width, height } = infM;
+        ctx.clearRect(0, 0, width, height);
+        const size = Math.min(width - 16, height - 16);
+        const ox = (width - size) / 2, oy = (height - size) / 2;
+        const cell = size / 8;
+        const leftFrozen = stage % 2 === 0;
+
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const frozen = leftFrozen ? (c < 4) : (c >= 4);
+            ctx.fillStyle = frozen ? 'rgba(37, 99, 235, 0.85)' : 'rgba(13, 148, 136, 0.85)';
+            ctx.fillRect(ox + c * cell + 1, oy + r * cell + 1, cell - 2, cell - 2);
+            ctx.fillStyle = '#fff';
+            ctx.font = '10px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(frozen ? '🔒' : '🎨', ox + c * cell + cell / 2, oy + r * cell + cell / 2 + 3.5);
+          }
+        }
+      }
+
+      {
+        const { ctx, width, height } = infR;
+        ctx.clearRect(0, 0, width, height);
+        const size = Math.min(width - 16, height - 16);
+        const ox = (width - size) / 2, oy = (height - size) / 2;
+        const cell = size / 8;
+
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const v = getTransformedFacePixel(r, c, stage);
+            const hue = stage === 0 ? 210 : Math.round(180 + v * 140);
+            const light = Math.round(18 + v * 68);
+            ctx.fillStyle = `hsl(${hue}, 78%, ${light}%)`;
+            ctx.fillRect(ox + c * cell + 1, oy + r * cell + 1, cell - 2, cell - 2);
+          }
+        }
+      }
+
+      const stageDescriptions = [
+        '<strong>Estágio 0 (Imagem Original):</strong> Todos os pixels formam o rosto nítido. Clique em <em>"Avançar Camada"</em> para iniciar.',
+        '<strong>Camada 1 (Esquerda 🔒 → Direita 🎨):</strong> Os pixels da esquerda ficam intactos e guiam o esticamento dos pixels da direita.',
+        '<strong>Camada 2 (Direita 🔒 → Esquerda 🎨):</strong> Os papéis se invertem! A metade direita guia a transformação da metade esquerda.',
+        '<strong>Camada 3 (Esquerda 🔒 → Direita 🎨):</strong> Mais uma rodada alternada mistura ainda mais os padrões visuais sem perder nada.',
+        '<strong>Camada 4 (Ruído Latente Completo):</strong> A imagem virou ruído puro! Clicar em <em>"Voltar Camada"</em> recupera o rosto 100% igual.'
+      ];
+
+      document.getElementById('pixel-step-explanation').innerHTML = stageDescriptions[stage];
+      document.getElementById('lbl-mask-role').textContent =
+        stage % 2 === 0 ? 'Próxima Máscara: Esquerda 🔒 | Direita 🎨' : 'Próxima Máscara: Esquerda 🎨 | Direita 🔒';
+      document.getElementById('lbl-pixel-stage').textContent =
+        stage === 0 ? 'Estágio 0: Imagem Original' : (stage === 4 ? 'Estágio 4: Ruído Latente' : `Estágio ${stage} de 4`);
+    }
+
+    document.getElementById('btn-img-step-fwd').addEventListener('click', () => {
+      if (state.pixelStage < 4) state.pixelStage++;
+      else showToast('Já está no estágio final (Ruído Latente)!');
+      renderPixelCouplingDemo();
+    });
+    document.getElementById('btn-img-step-inv').addEventListener('click', () => {
+      if (state.pixelStage > 0) state.pixelStage--;
+      else showToast('Imagem original restaurada!');
+      renderPixelCouplingDemo();
+    });
+    document.getElementById('btn-img-reset').addEventListener('click', () => {
+      state.pixelStage = 0;
+      renderPixelCouplingDemo();
+    });
+
+    function randNormal(rng) {
+      rng.s = (rng.s * 1664525 + 1013904223) % 4294967296;
+      const u1 = Math.max(1e-7, rng.s / 4294967296);
+      rng.s = (rng.s * 1664525 + 1013904223) % 4294967296;
+      const u2 = rng.s / 4294967296;
+      return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+    }
+
+    const moonsData = [];
+    const latentSamples = [];
+
+    function initMoonsData() {
+      moonsData.length = 0;
+      const rng = { s: 42 };
+      const N = 650;
+      const raw = [];
+      for (let i = 0; i < N; i++) {
+        const isBottom = i >= N / 2;
+        const angle = (Math.PI * (i % (N / 2))) / (N / 2);
+        let x = isBottom ? 1 - Math.cos(angle) : Math.cos(angle);
+        let y = isBottom ? 1 - Math.sin(angle) - 0.5 : Math.sin(angle);
+        x += randNormal(rng) * 0.05;
+        y += randNormal(rng) * 0.05;
+        raw.push({ x, y, cls: isBottom ? 1 : 0 });
+      }
+      const meanX = raw.reduce((a, b) => a + b.x, 0) / N;
+      const meanY = raw.reduce((a, b) => a + b.y, 0) / N;
+      const stdX = Math.sqrt(raw.reduce((a, b) => a + (b.x - meanX) ** 2, 0) / N);
+      const stdY = Math.sqrt(raw.reduce((a, b) => a + (b.y - meanY) ** 2, 0) / N);
+
+      raw.forEach(p => {
+        moonsData.push({
+          x: (p.x - meanX) / stdX,
+          y: (p.y - meanY) / stdY,
+          zx: randNormal(rng) * 0.85,
+          zy: randNormal(rng) * 0.85,
+          cls: p.cls
+        });
+      });
+    }
+
+    function sampleNewLatents(seedVal = Date.now()) {
+      latentSamples.length = 0;
+      const rng = { s: seedVal % 4294967296 };
+      for (let i = 0; i < 600; i++) {
+        const zx = randNormal(rng) * 0.85;
+        const zy = randNormal(rng) * 0.85;
+        const cls = zy < 0 ? 1 : 0;
+        const t = Math.min(1, Math.max(0, (zx + 2.1) / 4.2));
+        const angle = t * Math.PI;
+        let mx = cls === 1 ? 1 - Math.cos(angle) : Math.cos(angle);
+        let my = cls === 1 ? 1 - Math.sin(angle) - 0.5 : Math.sin(angle);
+        mx = (mx - 0.5) / 0.86 + zx * 0.06;
+        my = (my - 0.25) / 0.50 + zy * 0.08;
+        latentSamples.push({ zx, zy, mx, my, cls });
+      }
+    }
+
+    function interpolateFlow(x0, y0, z0, z1, progress) {
+      const step = Math.floor(progress);
+      const frac = progress - step;
+      let cx = x0, cy = y0;
+      for (let k = 0; k < 6; k++) {
+        const w = k < step ? 1 : (k === step ? frac : 0);
+        if (w <= 0) break;
+        const alpha = w * (1 / (6 - k));
+        if (k % 2 === 0) cy = cy + alpha * (z1 - cy) + 0.12 * Math.sin(cx * 2) * w * (1 - k / 6);
+        else cx = cx + alpha * (z0 - cx) + 0.12 * Math.cos(cy * 2) * w * (1 - k / 6);
+      }
+      return [cx, cy];
+    }
+
+    function drawScatter(canvasId, points, getCoord, title, colorFn, ptRadius = 2.2) {
+      const info = fitCanvasToWrapper(document.getElementById(canvasId));
+      if (!info) return;
+      const { ctx, width, height } = info;
+      const isDark = state.theme === 'dark';
+      ctx.clearRect(0, 0, width, height);
+
+      const cx0 = width / 2, cy0 = height / 2 + (title ? 6 : 0);
+      const scale = Math.min(width, height) / 5.3;
+
+      ctx.strokeStyle = isDark ? '#334155' : '#cbd5e1';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, cy0); ctx.lineTo(width, cy0);
+      ctx.moveTo(cx0, 0); ctx.lineTo(cx0, height);
+      ctx.stroke();
+
+      points.forEach(pt => {
+        const [px, py] = getCoord(pt);
+        ctx.fillStyle = colorFn(pt);
+        ctx.beginPath();
+        ctx.arc(cx0 + px * scale, cy0 - py * scale, ptRadius, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      if (title) {
+        ctx.fillStyle = isDark ? '#f1f5f9' : '#0f172a';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(title, 10, 18);
+      }
+    }
+
+    function renderMoonsCanvases() {
+      const p = parseFloat(document.getElementById('slider-layers').value);
+      const layerIdx = Math.round(p);
+      const labels = [
+        'Dados Originais (Duas Luas)',
+        'Camada 1: Mantém X, Dobra Y',
+        'Camada 2: Mantém Y, Dobra X',
+        'Camada 3: Mantém X, Dobra Y',
+        'Camada 4: Mantém Y, Dobra X',
+        'Camada 5: Mantém X, Dobra Y',
+        'Camada 6: Nuvem Gaussiana'
+      ];
+      document.getElementById('lbl-layer-step').textContent = `Camada ${p.toFixed(1)} / 6.0`;
+      document.getElementById('lbl-active-mask').textContent = labels[layerIdx] || labels[6];
+
+      drawScatter('canvas-moons-forward', moonsData,
+        pt => interpolateFlow(pt.x, pt.y, pt.zx, pt.zy, p),
+        p < 0.2 ? 'Dados X (Two Moons)' : (p > 5.8 ? 'Espaço Latente Z' : `Camada ${p.toFixed(1)}`),
+        pt => pt.cls === 0 ? 'rgba(37, 99, 235, 0.8)' : 'rgba(13, 148, 136, 0.8)'
+      );
+
+      drawScatter('canvas-moons-inverse', latentSamples,
+        pt => interpolateFlow(pt.zx, pt.zy, pt.mx, pt.my, p),
+        p < 0.2 ? 'Amostras na Nuvem' : (p > 5.8 ? 'Novas Luas Geradas!' : `Camada ${p.toFixed(1)}`),
+        pt => pt.cls === 0 ? 'rgba(124, 58, 237, 0.8)' : 'rgba(217, 119, 6, 0.8)'
+      );
+    }
+
+    document.getElementById('slider-layers').addEventListener('input', renderMoonsCanvases);
+    document.getElementById('btn-sample-moons').addEventListener('click', () => {
+      sampleNewLatents();
+      document.getElementById('slider-layers').value = 6;
+      renderMoonsCanvases();
+      showToast('Novas amostras geradas a partir da nuvem Gaussiana!');
+    });
+
+    let animLayerId = null;
+    document.getElementById('btn-animate-layers').addEventListener('click', (e) => {
+      if (animLayerId) {
+        cancelAnimationFrame(animLayerId);
+        animLayerId = null;
+        e.target.textContent = '▶ Animar Camadas';
+        return;
+      }
+      const slider = document.getElementById('slider-layers');
+      if (parseFloat(slider.value) >= 6) slider.value = 0;
+      e.target.textContent = '⏸ Pausar';
+      function stepAnim() {
+        let val = parseFloat(slider.value) + 0.04;
+        if (val >= 6) {
+          slider.value = 6;
+          renderMoonsCanvases();
+          animLayerId = null;
+          e.target.textContent = '▶ Animar Camadas';
+          return;
+        }
+        slider.value = val;
+        renderMoonsCanvases();
+        animLayerId = requestAnimationFrame(stepAnim);
+      }
+      animLayerId = requestAnimationFrame(stepAnim);
+    });
+
+    /* ==========================================================================
+       5. SLIDE 4: NOTEBOOK INTERATIVO (GRÁFICOS ENQUADRADOS NAS MARGENS)
+       ========================================================================== */
+    let execCounter = 0;
+
+    function drawNotebookCell1Plot() {
+      drawScatter('canvas-nb-cell1', moonsData, p => [p.x, p.y], 'normalized_data (30.000 pontos)', () => '#16a34a', 2.0);
+    }
+
+    function drawNotebookLossPlot() {
+      const info = fitCanvasToWrapper(document.getElementById('canvas-nb-loss'));
+      if (!info) return;
+      const { ctx, width, height } = info;
+      const isDark = state.theme === 'dark';
+      ctx.clearRect(0, 0, width, height);
+
+      const padL = 42, padR = 18, padT = 28, padB = 28;
+      const plotW = width - padL - padR;
+      const plotH = height - padT - padB;
+
+      ctx.strokeStyle = isDark ? '#334155' : '#cbd5e1';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 6; i++) {
+        const x = padL + (i / 6) * plotW;
+        ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+        ctx.fillStyle = isDark ? '#94a3b8' : '#475569';
+        ctx.font = '10px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText((i * 50).toString(), x, padT + plotH + 15);
+      }
+
+      const yLabels = ['2.5', '2.3', '2.1', '1.9', '1.7'];
+      yLabels.forEach((lbl, idx) => {
+        const y = padT + (idx / 4) * plotH;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+        ctx.textAlign = 'right';
+        ctx.fillText(lbl, padL - 6, y + 3);
+      });
+
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 2.3;
+      ctx.beginPath();
+      for (let ep = 0; ep <= 300; ep += 2) {
+        let loss = 1.705 + 0.85 * Math.exp(-ep / 42);
+        if (ep > 95 && ep < 130) loss -= 0.08 * ((ep - 95) / 35);
+        else if (ep >= 130) loss -= 0.08;
+        loss += Math.sin(ep * 0.7) * 0.008;
+
+        const px = padL + (ep / 300) * plotW;
+        const py = padT + ((2.55 - loss) / (2.55 - 1.65)) * plotH;
+        if (ep === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = isDark ? '#f1f5f9' : '#0f172a';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('epoch_loss (300 Épocas)', padL, 17);
+    }
+
+    function drawNotebookGrid2x2() {
+      const trained = state.nbTrainedEpoch;
+      document.getElementById('lbl-nb-epoch-status').textContent = trained
+        ? 'Exibindo: Modelo Treinado (Época 300 — Mapeamento e Geração Completos)'
+        : 'Exibindo: Antes do Treinamento (Época 0 — Quase Identidade)';
+
+      document.getElementById('title-nb-sub-1').textContent = trained ? 'f(x) — Após Treino' : 'f(x) — Época 0';
+      document.getElementById('title-nb-sub-3').textContent = trained ? 'g(z) — Novas Luas Geradas' : 'g(z) — Época 0 (Ruído)';
+
+      drawScatter('canvas-nb-sub-0', moonsData, p => [p.x, p.y], '', () => 'rgba(239, 68, 68, 0.78)', 1.7);
+      drawScatter('canvas-nb-sub-1', moonsData,
+        p => trained ? [p.zx, p.zy] : [p.x * 0.96 + 0.05, p.y * 0.96 - 0.04],
+        '', () => 'rgba(239, 68, 68, 0.78)', 1.7
+      );
+      drawScatter('canvas-nb-sub-2', latentSamples, p => [p.zx, p.zy], '', () => 'rgba(22, 163, 74, 0.78)', 1.7);
+      drawScatter('canvas-nb-sub-3', latentSamples,
+        p => trained ? [p.mx, p.my] : [p.zx * 1.03 - 0.04, p.zy * 1.03 + 0.04],
+        '', () => 'rgba(22, 163, 74, 0.78)', 1.7
+      );
+    }
+
+    function runNotebookCell(cellNum) {
+      execCounter++;
+      document.getElementById(`exec-cnt-${cellNum}`).textContent = `In [${execCounter}]:`;
+      const outEl = document.getElementById(`out-cell-${cellNum}`);
+      outEl.classList.add('visible');
+
+      requestAnimationFrame(() => {
+        if (cellNum === 1) drawNotebookCell1Plot();
+        if (cellNum === 3) drawNotebookLossPlot();
+        if (cellNum === 4) drawNotebookGrid2x2();
+      });
+    }
+
+    function renderVisibleNotebookCanvases() {
+      if (document.getElementById('out-cell-1').classList.contains('visible')) drawNotebookCell1Plot();
+      if (document.getElementById('out-cell-3').classList.contains('visible')) drawNotebookLossPlot();
+      if (document.getElementById('out-cell-4').classList.contains('visible')) drawNotebookGrid2x2();
+    }
+
+    document.querySelectorAll('.btn-run-cell').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const num = Number(btn.dataset.cell);
+        runNotebookCell(num);
+        showToast(`Célula ${num} executada!`);
+      });
+    });
+
+    document.getElementById('btn-run-all-cells').addEventListener('click', () => {
+      [1, 2, 3, 4].forEach(n => runNotebookCell(n));
+      document.getElementById('nb-status-badge').textContent = 'Todas Executadas ✓';
+      showToast('Todas as 4 células executadas!');
+    });
+
+    document.getElementById('btn-clear-outputs').addEventListener('click', () => {
+      [1, 2, 3, 4].forEach(n => {
+        document.getElementById(`exec-cnt-${n}`).textContent = 'In [ ]:';
+        document.getElementById(`out-cell-${n}`).classList.remove('visible');
+      });
+      execCounter = 0;
+      document.getElementById('nb-status-badge').textContent = 'Limpo';
+    });
+
+    document.getElementById('btn-toggle-nb-epoch').addEventListener('click', () => {
+      state.nbTrainedEpoch = !state.nbTrainedEpoch;
+      runNotebookCell(4);
+    });
+
+    document.getElementById('btn-copy-full-nb').addEventListener('click', () => {
+      const fullCode = `# RealNVP (Generative Deep Learning, Cap. 6)\nimport numpy as np\nfrom sklearn import datasets\nimport tensorflow as tf\nfrom tensorflow.keras import models, layers, regularizers, metrics, optimizers\nimport tensorflow_probability as tfp\n\ndata = datasets.make_moons(30000, noise=0.05)[0].astype("float32")\nnorm = layers.Normalization()\nnorm.adapt(data)\nnormalized_data = norm(data)\n`;
+      const ta = document.createElement('textarea');
+      ta.value = fullCode;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Código copiado para a área de transferência!');
+    });
+
+    /* ==========================================================================
+       6. SLIDE 5: GLOW (MIXER RGB RESPONSIVO) & FFJORD (FLUXO CONTÍNUO)
+       ========================================================================== */
+    function renderGlowDemo() {
+      const info = fitCanvasToWrapper(document.getElementById('canvas-glow-demo'));
+      if (!info) return;
+      const { ctx, width, height } = info;
+      const isDark = state.theme === 'dark';
+      ctx.clearRect(0, 0, width, height);
+
+      const pad = 12;
+      const gap = Math.max(6, width * 0.02);
+      const wBox = Math.min(82, (width - pad * 2 - gap * 4 - 24) / 4.3);
+      const hBox = Math.min(130, height * 0.56);
+      const yTop = (height - hBox) / 2 - 8;
+
+      const channels = state.glowMixed
+        ? [
+            { name: 'Misto 1', color: '#8b5cf6' },
+            { name: 'Misto 2', color: '#0d9488' },
+            { name: 'Misto 3', color: '#f59e0b' }
+          ]
+        : [
+            { name: 'Canal R', color: '#ef4444' },
+            { name: 'Canal G', color: '#22c55e' },
+            { name: 'Canal B', color: '#3b82f6' }
+          ];
+
+      channels.forEach((ch, idx) => {
+        const x = pad + idx * (wBox + gap);
+        ctx.fillStyle = ch.color;
+        ctx.globalAlpha = 0.85;
+        ctx.beginPath();
+        ctx.roundRect(x, yTop, wBox, hBox, 8);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        ctx.fillStyle = 'rgba(255,255,255,0.35)';
+        ctx.beginPath();
+        ctx.arc(x + wBox / 2, yTop + hBox * 0.45, wBox * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = isDark ? '#f1f5f9' : '#0f172a';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(ch.name, x + wBox / 2, yTop + hBox + 15);
+      });
+
+      const wOut = wBox * 1.25;
+      const xOut = width - wOut - pad;
+      ctx.fillStyle = isDark ? '#cbd5e1' : '#334155';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('➔', xOut - 12, yTop + hBox * 0.54);
+
+      const grad = ctx.createLinearGradient(xOut, yTop, xOut + wOut, yTop + hBox);
+      if (state.glowMixed) {
+        grad.addColorStop(0, '#c084fc');
+        grad.addColorStop(0.5, '#2dd4bf');
+        grad.addColorStop(1, '#fbbf24');
+      } else {
+        grad.addColorStop(0, '#fda4af');
+        grad.addColorStop(0.5, '#fde68a');
+        grad.addColorStop(1, '#93c5fd');
+      }
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.roundRect(xOut, yTop, wOut, hBox, 10);
+      ctx.fill();
+
+      const rcx = xOut + wOut / 2;
+      const rcy = yTop + hBox * 0.48;
+      const headR = Math.min(wOut, hBox) * 0.28;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.74)';
+      ctx.beginPath(); ctx.arc(rcx, rcy, headR, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(rcx - headR * 0.35, rcy - headR * 0.15, 2.8, 0, Math.PI * 2);
+      ctx.arc(rcx + headR * 0.35, rcy - headR * 0.15, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(rcx, rcy + headR * 0.12, headR * 0.38, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+
+      ctx.fillStyle = isDark ? '#f1f5f9' : '#0f172a';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText(state.glowMixed ? 'Misturado (1×1)' : 'Retrato Reconstruído', rcx, yTop + hBox + 15);
+    }
+
+    document.getElementById('btn-glow-mix').addEventListener('click', () => { state.glowMixed = true; renderGlowDemo(); });
+    document.getElementById('btn-glow-unmix').addEventListener('click', () => { state.glowMixed = false; renderGlowDemo(); });
+
+    const ffjordParticles = [];
+    function initFfjordParticles() {
+      ffjordParticles.length = 0;
+      const rng = { s: 777 };
+      const modes = [-1.45, 0.0, 1.45];
+      for (let i = 0; i < 150; i++) {
+        ffjordParticles.push({
+          z0: randNormal(rng) * 0.72,
+          z1: modes[i % 3] + randNormal(rng) * 0.24,
+          modeIdx: i % 3
+        });
+      }
+    }
+
+    function animateFfjord() {
+      if (state.currentSlide === 4 && state.ffjordRunning) {
+        state.ffjordTime += 0.007 * state.ffjordDir;
+        if (state.ffjordTime >= 1) { state.ffjordTime = 1; state.ffjordDir = -1; }
+        else if (state.ffjordTime <= 0) { state.ffjordTime = 0; state.ffjordDir = 1; }
+
+        const t = state.ffjordTime;
+        document.getElementById('lbl-ffjord-t').textContent = `t = ${t.toFixed(2)}`;
+
+        const info = fitCanvasToWrapper(document.getElementById('canvas-ffjord'));
+        if (info) {
+          const { ctx, width, height } = info;
+          const isDark = state.theme === 'dark';
+          ctx.clearRect(0, 0, width, height);
+
+          const padX = 22, padY = 26;
+          const plotW = width - 2 * padX, plotH = height - 2 * padY;
+          const toCanvas = (zVal, timeVal) => [
+            padX + ((zVal + 2.5) / 5.0) * plotW,
+            padY + plotH - timeVal * plotH
+          ];
+
+          ffjordParticles.forEach((p, idx) => {
+            if (idx % 4 !== 0) return;
+            ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(100, 116, 139, 0.22)';
+            ctx.beginPath();
+            for (let s = 0; s <= 18; s++) {
+              const ts = s / 18;
+              const ease = ts * ts * (3 - 2 * ts);
+              const [cx, cy] = toCanvas(p.z0 * (1 - ease) + p.z1 * ease, ts);
+              if (s === 0) ctx.moveTo(cx, cy);
+              else ctx.lineTo(cx, cy);
+            }
+            ctx.stroke();
+          });
+
+          const colors = ['#3b82f6', '#10b981', '#8b5cf6'];
+          const easeT = t * t * (3 - 2 * t);
+          ffjordParticles.forEach(p => {
+            const [cx, cy] = toCanvas(p.z0 * (1 - easeT) + p.z1 * easeT, t);
+            ctx.fillStyle = colors[p.modeIdx];
+            ctx.beginPath();
+            ctx.arc(cx, cy, 3.0, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          ctx.fillStyle = isDark ? '#cbd5e1' : '#334155';
+          ctx.font = 'bold 10px sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText('t = 1: Dados Estruturados (3 Picos)', 10, 16);
+          ctx.fillText('t = 0: Nuvem Gaussiana (Ruído)', 10, height - 8);
+        }
+      }
+      requestAnimationFrame(animateFfjord);
+    }
+
+    document.getElementById('btn-ffjord-toggle').addEventListener('click', (e) => {
+      state.ffjordRunning = !state.ffjordRunning;
+      e.target.textContent = state.ffjordRunning ? '⏸ Pausar' : '▶ Retomar';
+    });
+
+    /* ==========================================================================
+       7. INICIALIZAÇÃO & OBSERVADOR DE REDIMENSIONAMENTO
+       ========================================================================== */
+    window.addEventListener('resize', () => requestAnimationFrame(renderActiveSlide));
+
+    window.onload = function () {
+      initMoonsData();
+      sampleNewLatents(99);
+      initFfjordParticles();
+      renderActiveSlide();
+      animateFfjord();
+    };
+  </script>
+</body>
+</html>

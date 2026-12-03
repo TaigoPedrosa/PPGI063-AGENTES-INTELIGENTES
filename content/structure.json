@@ -1,370 +1,600 @@
 {
   "course": {
-    "title": "Intelligent Agents",
-    "subtitle": "PPGI · IC / UFAL · 2026.1",
-    "tagline": "From the past to the future of AI agents"
+    "title": "Generative AI",
+    "subtitle": "Wiki · PPGI058 · UFAL · 2026.2",
+    "tagline": "The class wiki for Generative Artificial Intelligence. Each group has its own section and fills it in after presenting."
   },
   "sections": [
     {
-      "name": "Past",
-      "slug": "past",
-      "description": "The roots of intelligent agents, a timeline from 1950 to 2000 in three eras: the birth of symbolic AI (1950–1970), cognitive architectures and the symbolic-vs-reactive clash (1980–1990), and multi-agent systems, communication languages, and standards (1990–2000).",
+      "name": "Large Language Model",
+      "slug": "large-language-model",
+      "description": "Building an LLM from scratch, following Sebastian Raschka's Build a Large Language Model (From Scratch): the theory of chapters 1 to 6 and a hands-on class in notebooks, from the tokenizer to a GPT-2 that follows instructions.",
       "children": [
         {
-          "name": "Timeline",
-          "slug": "timeline",
-          "description": "The section's map: half a century of intelligent agents (1950–2000) told in three eras, and the through-line that connects them.",
-          "markdown": "past/timeline.md"
-        },
-        {
-          "name": "1950–1970",
-          "slug": "1950-1970",
-          "description": "The birth of AI: from the mathematical neuron and the Turing Test to symbolic AI, microworlds and planning robots, expert systems, and the convergence of control theory and classical AI.",
+          "name": "Theory",
+          "slug": "theory",
+          "description": "The concepts behind LLMs, following chapters 1 to 7 of the book plus an extra note on parameters and scaling: what an LLM is and the Transformer architecture, how text becomes numeric input, how attention works, how a GPT model is assembled and pretrained, how to fine-tune it as a classifier or assistant, and how scale and modern LLM families work.",
           "children": [
             {
-              "name": "Foundations",
-              "slug": "foundations",
-              "description": "Overview and timeline of 1950–1970, and the period's central question: how to mechanize goal-directed behavior.",
-              "markdown": "past/1950-1970/foundations.md"
+              "name": "Overview",
+              "slug": "overview",
+              "description": "The course roadmap, the three stages of building an LLM, and the presentation slides.",
+              "markdown": "large-language-model/theory/overview.md"
             },
             {
-              "name": "The Birth of AI",
-              "slug": "birth-of-ai",
-              "description": "The McCulloch & Pitts neuron, the Turing Test, and the Dartmouth Conference that named the field and gave rise to symbolic AI.",
-              "markdown": "past/1950-1970/birth-of-ai.md"
+              "name": "Ch. 1 · Understanding LLMs",
+              "slug": "understanding-llms",
+              "description": "What an LLM is, its applications, pretraining and fine-tuning, the Transformer architecture (BERT vs. GPT), zero-shot and few-shot, and the plan for building an LLM from scratch.",
+              "markdown": "large-language-model/theory/01-understanding-llms.md"
             },
             {
-              "name": "Symbolic Era & GPS",
-              "slug": "symbolic-era",
-              "description": "The Symbolic Era: the Logic Theorist and the General Problem Solver, the dream of a universal problem solver, and the limit of combinatorial explosion.",
-              "markdown": "past/1950-1970/symbolic-era.md"
+              "name": "Ch. 2 · Working with text data",
+              "slug": "working-with-text-data",
+              "description": "From raw text to model input: tokenization, vocabulary, special tokens, Byte Pair Encoding, sliding window, token embeddings, and positional embeddings.",
+              "markdown": "large-language-model/theory/02-working-with-text-data.md"
             },
             {
-              "name": "Microworlds & Planning Robots",
-              "slug": "microworlds",
-              "description": "Microworlds and the first planning robots: SHRDLU in the Blocks World, the robot Shakey, and the STRIPS planning algorithm.",
-              "markdown": "past/1950-1970/microworlds.md"
+              "name": "Ch. 3 · Attention mechanisms",
+              "slug": "attention-mechanisms",
+              "description": "The long-sequence problem, Query/Key/Value, attention scores, self-attention, context vector, causal mask, and multi-head attention, with a worked numeric example.",
+              "markdown": "large-language-model/theory/03-attention-mechanisms.md"
             },
             {
-              "name": "Expert Systems",
-              "slug": "expert-systems",
-              "description": "The epistemological turn and expert systems: production architecture, DENDRAL, MYCIN and XCON, and the limitations that led to machine learning.",
-              "markdown": "past/1950-1970/expert-systems.md"
+              "name": "Ch. 4 · Implementing a GPT model",
+              "slug": "implementing-a-gpt-model",
+              "description": "Assembling GPT-2 from scratch: the configuration, the overall architecture, layer normalization, the GELU feed-forward network, shortcut connections, the Transformer block, counting the parameters (124M vs. 163M and weight tying), and generating text.",
+              "markdown": "large-language-model/theory/04-implementing-a-gpt-model.md"
             },
             {
-              "name": "Control Theory & Classical AI",
-              "slug": "control-theory",
-              "description": "Cybernetics, feedback, and control theory versus classical AI, and the perception → planning → action convergence that prefigured the modern agent.",
-              "markdown": "past/1950-1970/control-theory.md"
+              "name": "Ch. 5 · Pretraining on unlabeled data",
+              "slug": "pretraining",
+              "description": "Teaching the model to produce meaningful text: the cross-entropy loss and perplexity, training and validation loss, the training loop, temperature and top-k decoding, saving and loading weights, and loading OpenAI's official GPT-2 weights.",
+              "markdown": "large-language-model/theory/05-pretraining.md"
             },
             {
-              "name": "References",
-              "slug": "references",
-              "description": "The bibliography cited in the 1950–1970 presentation, from the founding papers of 1943–1959 to the classic surveys.",
-              "markdown": "past/1950-1970/references.md"
+              "name": "Ch. 6 · Fine-tuning for classification",
+              "slug": "fine-tuning-for-classification",
+              "description": "Turning a pretrained LLM into a classifier: instruction vs. classification fine-tuning, preparing and padding a labeled dataset, replacing the output head, choosing which layers to train, why only the last token is used, loss and accuracy, and a spam classifier.",
+              "markdown": "large-language-model/theory/06-fine-tuning-for-classification.md"
+            },
+            {
+              "name": "Ch. 7 · Fine-tuning to follow instructions",
+              "slug": "fine-tuning-to-follow-instructions",
+              "description": "Turning a pretrained LLM into a chat assistant: Alpaca prompt formatting, dynamic per-batch padding with -100 target masking, full-model SFT, model size vs. factual knowledge, LLM-as-a-judge evaluation, and preference alignment (RLHF/DPO).",
+              "markdown": "large-language-model/theory/07-fine-tuning-to-follow-instructions.md"
+            },
+            {
+              "name": "Extra · Parameters and scale",
+              "slug": "extra-parameters",
+              "description": "Where GPT-2's configuration numbers come from, the four GPT-2 sizes (124M to 1.5B) and weight tying, width vs. depth scaling to GPT-3 (175B), memory budgets, bias and gradients, and how the same decoder foundation evolves into Llama, Qwen3, Gemma 3, and frontier models.",
+              "markdown": "large-language-model/theory/extra-parameters.md"
             }
           ]
         },
         {
-          "name": "1980–1990",
-          "slug": "1980-1990",
-          "description": "The architecture of the artificial mind: the agent as an abstraction, the ACT-R and SOAR cognitive architectures, the BDI/PRS model (all the way to NASA's Space Shuttle), and Brooks's reactive critique that led into the AI Winter.",
+          "name": "Practice",
+          "slug": "practice",
+          "description": "The September 30 class in notebooks: building GPT-2 in practice. Each notebook builds a piece used by the next, from the tokenizer to the assistant that follows instructions, and answers the group's questions by running code.",
           "children": [
             {
-              "name": "Foundations",
-              "slug": "foundations",
-              "description": "Overview of 1980–1990: the institutionalization of AI, the agent abstraction, and the tension between top-down (symbolic) and bottom-up (reactive) approaches.",
-              "markdown": "past/1980-1990/foundations.md"
+              "name": "Class setup",
+              "slug": "setup",
+              "description": "Map of the notebooks, who presents each one, how to install the environment, and how to prepare the checkpoints before class.",
+              "markdown": "large-language-model/practice/setup.md"
             },
             {
-              "name": "Architecture of the Artificial Mind",
-              "slug": "artificial-mind-architecture",
-              "description": "Defining intelligence as an agent, the institutionalization of AI, the era's two currents, and the ACT-R cognitive architecture validated with fMRI.",
-              "markdown": "past/1980-1990/artificial-mind-architecture.md"
+              "name": "01 · Tokenization and embeddings",
+              "slug": "tokenization",
+              "description": "Character, word and BPE tokenization; the GPT-4 and GPT-4o tokenizers; BPE from scratch; input/target pairs with a sliding window; token and positional embeddings.",
+              "markdown": "large-language-model/practice/01-tokenization.md"
             },
             {
-              "name": "SOAR",
-              "slug": "soar",
-              "description": "The SOAR cognitive architecture (Newell, Laird & Rosenbloom, 1983): reasoning as search in a problem space, and chunking as automatic learning.",
-              "markdown": "past/1980-1990/soar.md"
+              "name": "02 · Attention",
+              "slug": "attention",
+              "description": "Q, K, V and the score; other score functions (additive, cosine); causal mask; multi-head attention, number of heads and the non-divisible case; heatmaps of GPT-2's 12 heads.",
+              "markdown": "large-language-model/practice/02-attention.md"
             },
             {
-              "name": "BDI",
-              "slug": "bdi",
-              "description": "Bratman's Belief–Desire–Intention model (1987), the PRS framework, and its most famous application: the fault-detection system of NASA's Space Shuttle.",
-              "markdown": "past/1980-1990/bdi.md"
+              "name": "03 · GPT and generation",
+              "slug": "gpt-and-generation",
+              "description": "The GPTModel assembled block by block, text generation without pretraining, and architecture ablations: no LayerNorm, no FFN, ReLU instead of GELU, 12 vs. 24 layers.",
+              "markdown": "large-language-model/practice/03-gpt-and-generation.md"
             },
             {
-              "name": "Production Systems & Reactive Critique",
-              "slug": "production-systems-reactive-critique",
-              "description": "The commercial peak of symbolic AI (OPS-5, R1/XCON) and Rodney Brooks's rupture: intelligence without representation, the subsumption architecture, and the AI Winter.",
-              "markdown": "past/1980-1990/production-systems-reactive-critique.md"
+              "name": "04 · Pretraining",
+              "slug": "pretraining",
+              "description": "Loss function, training loop, temperature and top-k, ablations with training, loading the official GPT-2 weights, and alternatives to the Transformer.",
+              "markdown": "large-language-model/practice/04-pretraining.md"
             },
             {
-              "name": "References",
-              "slug": "references",
-              "description": "The bibliography cited in the 1980–1990 presentation: SOAR, ACT-R, BDI/PRS, and general references.",
-              "markdown": "past/1980-1990/references.md"
+              "name": "05 · Spam classifier",
+              "slug": "classifier",
+              "description": "Classification fine-tuning: replacing the output head with 2 classes, freezing layers, and an SMS spam classifier with about 96% accuracy.",
+              "markdown": "large-language-model/practice/05-classifier.md"
+            },
+            {
+              "name": "06 · Assistant",
+              "slug": "assistant",
+              "description": "Instruction fine-tuning: prompt format, instruction dataset, training a GPT-2 that follows instructions, and where to find or how to create data.",
+              "markdown": "large-language-model/practice/06-assistant.md"
+            },
+            {
+              "name": "07 · Parameters",
+              "slug": "parameters",
+              "description": "Why these values? The four GPT-2 sizes, where each parameter comes from, scaling by 3, bias and gradient, small vs. medium generating text, and other model families.",
+              "markdown": "large-language-model/practice/07-parameters.md"
             }
           ]
         },
         {
-          "name": "1990–2000",
-          "slug": "1990-2000",
-          "description": "The social decade of agents: the Contract Net Protocol for negotiation, Agent-Oriented Programming, the speech-act-based communication languages (KQML, FIPA-ACL), and the JADE platform that made it all executable.",
-          "children": [
-            {
-              "name": "Foundations",
-              "slug": "foundations",
-              "description": "Overview of 1990–2000: the shift from cognition to communication, multi-agent systems, and the thread linking negotiation, communication languages, standards, and platforms.",
-              "markdown": "past/1990-2000/foundations.md"
-            },
-            {
-              "name": "Contract Net Protocol",
-              "slug": "contract-net-protocol",
-              "description": "Reid Smith's protocol for dynamically distributing tasks among agents: the announce → bid → award → execute cycle, inspired by the business contract market.",
-              "markdown": "past/1990-2000/contract-net-protocol.md"
-            },
-            {
-              "name": "Agent-Oriented Programming",
-              "slug": "agent-oriented-programming",
-              "description": "Yoav Shoham's AOP (1989): a restriction of OOP in which the agent has a mental state (beliefs, capabilities, commitments) and communicates through speech acts, implemented in the AGENT-0 language.",
-              "markdown": "past/1990-2000/agent-oriented-programming.md"
-            },
-            {
-              "name": "Agent Communication & KQML",
-              "slug": "agent-communication-kqml",
-              "description": "The problem of the 1990s, Genesereth's vision, the philosophical base of speech acts (Austin/Searle), and KQML, the first widely used agent communication language.",
-              "markdown": "past/1990-2000/agent-communication-kqml.md"
-            },
-            {
-              "name": "FIPA-ACL",
-              "slug": "fipa-acl",
-              "description": "The FIPA-ACL standard: formal modal-logic semantics (feasibility preconditions + rational effect), the communicative acts, and the comparison with KQML.",
-              "markdown": "past/1990-2000/fipa-acl.md"
-            },
-            {
-              "name": "JADE",
-              "slug": "jade",
-              "description": "The Java Agent Development Framework: open-source, FIPA-compliant middleware with a distributed architecture, white/yellow pages, life cycle, behaviours, and the Contract Net ready to use.",
-              "markdown": "past/1990-2000/jade.md"
-            },
-            {
-              "name": "References",
-              "slug": "references",
-              "description": "The bibliography cited in the 1990–2000 presentation: Contract Net, speech acts, KQML, FIPA-ACL, JADE, and references from the earlier eras.",
-              "markdown": "past/1990-2000/references.md"
-            }
-          ]
+          "name": "Group team",
+          "slug": "team",
+          "description": "The members of the Large Language Model group, with their LinkedIn and Lattes profiles.",
+          "markdown": "large-language-model/team/team.md"
         }
       ]
     },
     {
-      "name": "Present",
-      "slug": "present",
-      "description": "The state of the art of AI agents: usage guidelines, engineering best practices, hands-on experiments, and the current tooling around Claude Code and equivalent platforms.",
+      "name": "Small Language Model",
+      "slug": "small-language-model",
+      "description": "Domain-Specific Small Language Models (SLMs), following Guglielmo Iozzia's book (Manning, 2026): foundations and LoRA specialization, inference mechanics and ONNX, quantization benchmarks, CPU profiling, multi-target deployment (cloud, laptop, Android), and local RAG.",
       "children": [
         {
-          "name": "Guidelines",
-          "slug": "guidelines",
-          "description": "Guidelines for understanding, designing, and operating intelligent agents responsibly, from architecture to the context window.",
+          "name": "Overview",
+          "slug": "overview",
+          "description": "Chapter-ordered roadmap of the SLM group's presentations, notebooks, and source repository.",
+          "markdown": "small-language-model/overview.md"
+        },
+        {
+          "name": "Chapters",
+          "slug": "chapters",
+          "description": "Presentations and hands-on experiments ordered by chapter of Domain-Specific Small Language Models (Iozzia, 2026).",
           "children": [
             {
-              "name": "Synthesis",
-              "slug": "synthesis",
-              "description": "A synthesis of the guidelines for intelligent agents: architecture, memory, tools, and stopping criteria.",
-              "markdown": "present/guidelines/synthesis.md"
+              "name": "Ch. 1–2 · SLMs & Domain Specialization",
+              "slug": "ch-01-02-slm-domain-specialization",
+              "description": "What SLMs are, Transformer families, cost structure, closed-LLM risks, transfer learning, RAG vs. fine-tuning, and LoRA specialization of BERTimbau in Portuguese.",
+              "markdown": "small-language-model/chapters/01-02-slm-domain-specialization.md"
             },
             {
-              "name": "Multi-Platform",
-              "slug": "multi-platform",
-              "description": "How skills, rules, prompts, and agents map across Claude, Copilot, Gemini, and Cursor, with a decision diagram.",
-              "markdown": "present/guidelines/multi-platform.md"
+              "name": "Ch. 4–5 · Running Inference & ONNX",
+              "slug": "ch-04-05-inference-and-onnx",
+              "description": "Memory estimation, GPT-Neo 2.7B inference, KV cache, memory-bound vs. compute-bound diagnostics, batching, ONNX Runtime execution providers, graph optimization, and IOBinding.",
+              "markdown": "small-language-model/chapters/04-05-inference-and-onnx.md"
+            },
+            {
+              "name": "Ch. 6 & 9 · Quantization & Advanced Techniques",
+              "slug": "ch-06-09-quantization-and-advanced",
+              "description": "Controlled Qwen2.5-1.5B quantization benchmark (FP32, FP16, BF16, LLM.int8, NF4, GPTQ, GGUF Q8_0/Q5_K_M/Q4_K_M/Q2_K) plus FlexGen, SmoothQuant, and BitNet.",
+              "markdown": "small-language-model/chapters/06-09-quantization-and-advanced.md"
+            },
+            {
+              "name": "Ch. 11–12 · Deployment & Edge Serving",
+              "slug": "ch-11-12-deployment-and-edge",
+              "description": "Deploying Qwen2.5-0.5B-Instruct across three tiers: cloud microservice (ONNX Runtime + FastAPI + Docker), local laptop (GGUF + llama.cpp + Ollama + Open WebUI), and native Android (MLC LLM / Apache TVM + APK).",
+              "markdown": "small-language-model/chapters/11-12-deployment-and-edge.md"
+            },
+            {
+              "name": "Ch. 13 · Retrieval-Augmented Generation (RAG)",
+              "slug": "ch-13-rag",
+              "description": "End-to-end local RAG pipeline on a Portuguese scientific PDF using PyMuPDF, spaCy sentence chunking, multilingual-e5-base embeddings, LanceDB cosine search, and Llama-3.2-3B-Instruct Q4_K_M via llama-cpp-python.",
+              "markdown": "small-language-model/chapters/13-rag.md"
             }
           ]
         },
         {
-          "name": "Best Practices",
-          "slug": "best-practices",
-          "description": "Consolidated patterns for working with agents: spec-driven development, subagents, and team formation.",
+          "name": "Profiling SLMs (Ch. 7 & 10)",
+          "slug": "profiling",
+          "description": "Self-guided tutorial applying ONNX Runtime CPU profiling, Amdahl's Law, graph optimization, dynamic INT8 quantization, output validation, and post-book performance hypotheses to Qwen2.5-Coder-0.5B-Instruct.",
           "children": [
             {
-              "name": "Spec-Driven Development",
-              "slug": "spec-driven-development",
-              "description": "Spec-driven development with agents: from the contract (spec) to the plan, the tasks, and a verifiable implementation.",
-              "markdown": "present/best-practices/spec-driven-development.md"
+              "name": "Overview",
+              "slug": "overview",
+              "description": "Tutorial purpose, CPU setup and memory budget, runnable notebook link, experimental provenance, minimal profiling example, and module roadmap.",
+              "markdown": "small-language-model/practice/profiling/overview.md"
             },
             {
-              "name": "Subagents",
-              "slug": "subagents",
-              "description": "When and how to delegate to subagents: context isolation, parallelism, and adversarial verification.",
-              "markdown": "present/best-practices/subagents.md"
+              "name": "Measurement and profiling",
+              "slug": "measurement",
+              "description": "The Qwen2.5-Coder-0.5B-Instruct case, prefill vs. decode and KV cache, paired timing, ONNX Runtime profiler JSON parsing, and call frequency vs. accumulated cost.",
+              "markdown": "small-language-model/practice/profiling/measurement.md"
             },
             {
-              "name": "Courses",
-              "slug": "courses",
-              "description": "Courses and reference materials on workflows with coding agents.",
-              "markdown": "present/best-practices/courses.md"
+              "name": "Graph optimization, INT8, and FP16",
+              "slug": "optimization",
+              "description": "Amdahl's Law, ORT_ENABLE_ALL operator fusions, dynamic INT8 quantization on MatMul, variance and dtype caveats, and the FP16 CPU Cast counterexample.",
+              "markdown": "small-language-model/practice/profiling/optimization.md"
+            },
+            {
+              "name": "Output validation and limits",
+              "slug": "validation",
+              "description": "Three-task functional and contract validation, observed 25 Nov 2026 results, AST plus subprocess containment vs. sandboxing, and benchmark limitations.",
+              "markdown": "small-language-model/practice/profiling/validation.md"
+            },
+            {
+              "name": "Beyond the book",
+              "slug": "beyond-the-book",
+              "description": "Testable hypotheses for the 5,885 to 2,581 node drop (1.01x), Roofline and FlashAttention, speculative decoding, 2026 hardware studies, and Pareto frontiers.",
+              "markdown": "small-language-model/practice/profiling/beyond-the-book.md"
+            },
+            {
+              "name": "Exercises",
+              "slug": "exercises",
+              "description": "Eight worked interpretation, calculation, experimental-design, and four-criterion Pareto exercises with collapsible solutions.",
+              "markdown": "small-language-model/practice/profiling/exercises.md"
+            },
+            {
+              "name": "Reference and glossary",
+              "slug": "reference",
+              "description": "Operational glossary, notebook section map, provenance boundaries, and primary references with publication dates.",
+              "markdown": "small-language-model/practice/profiling/reference.md"
             }
           ]
         },
         {
-          "name": "Experiments",
-          "slug": "experiments",
-          "description": "Hands-on experiments conducted in the course, exploring the limits and capabilities of agents.",
+          "name": "Group team",
+          "slug": "team",
+          "description": "Members of the Small Language Models group and their chapter contributions.",
+          "markdown": "small-language-model/team/team.md"
+        }
+      ]
+    },
+    {
+      "name": "LLMs in Production",
+      "slug": "llms-in-production",
+      "description": "Running LLMs locally with LM Studio and deploying them on AWS with Amazon SageMaker: inference APIs, platform setup, model deployment, and endpoint operations.",
+      "children": [
+        {
+          "name": "Local LLMs with LM Studio",
+          "slug": "local-llms",
+          "description": "The first step of the deploy, presented by Waldsson Sacramento: running an LLM on a laptop with LM Studio, the llama.cpp engine and GGUF quantization, what fits in 8 GB of VRAM, and turning the model into an OpenAI-compatible API.",
           "children": [
             {
-              "name": "Subagents",
-              "slug": "subagents",
-              "description": "Experiments with subagents: orchestration, fan-out, and measuring results.",
-              "markdown": "present/experiments/subagents.md"
-            },
-            {
-              "name": "Skills",
-              "slug": "skills",
-              "description": "Experiments with skills: conventional commits, a protective hook, and automation with Playwright.",
-              "markdown": "present/experiments/skills.md",
+              "name": "Theory",
+              "slug": "theory",
+              "description": "The concepts behind running an LLM locally, following the presentation slides: LM Studio and the llama.cpp engine, inference and quantization, what fits in 8 GB of VRAM, and how the local model becomes an API on the way to production.",
               "children": [
                 {
-                  "name": "Conventional Commit Skill",
-                  "slug": "conventional-commit-skill",
-                  "description": "The conventional-commit skill used in Experiment 1.",
-                  "markdown": "present/experiments/skills/conventional-commit-skill.md"
+                  "name": "Overview",
+                  "slug": "overview",
+                  "description": "The deploy ladder, the roadmap of this section, and the presentation slides.",
+                  "markdown": "llms-in-production/local-llms/theory/overview.md"
                 },
                 {
-                  "name": "Git Commit Skill",
-                  "slug": "git-commit-skill",
-                  "description": "The ambiguous commit skill used in Experiment 1.",
-                  "markdown": "present/experiments/skills/git-commit-skill.md"
+                  "name": "LM Studio and the engine",
+                  "slug": "lm-studio-and-the-engine",
+                  "description": "What LM Studio is, the llama.cpp/MLX runtime and the GGUF file, token-by-token inference (prefill, generation, KV cache, tok/s), and quantization from FP16 to Q4_K_M.",
+                  "markdown": "llms-in-production/local-llms/theory/01-lm-studio-and-the-engine.md"
                 },
                 {
-                  "name": "Hook",
-                  "slug": "hook",
-                  "description": "The protective hook triggered in Experiment 1.",
-                  "markdown": "present/experiments/skills/hook.md"
+                  "name": "What fits on a laptop",
+                  "slug": "what-fits-on-a-laptop",
+                  "description": "The 8 GB VRAM rule of thumb, GPU offload, which models fit, Mixture of Experts, why run locally, and which tasks fit which model.",
+                  "markdown": "llms-in-production/local-llms/theory/02-what-fits-on-a-laptop.md"
+                },
+                {
+                  "name": "From chat to API",
+                  "slug": "from-chat-to-api",
+                  "description": "The LM Studio local server, OpenAI-format endpoints, the base_url switch from local to production, local vs. production, limitations, and common questions.",
+                  "markdown": "llms-in-production/local-llms/theory/03-from-chat-to-api.md"
+                }
+              ]
+            },
+            {
+              "name": "Practice",
+              "slug": "practice",
+              "description": "The live demo, step by step: running a model on the laptop GPU, offline and with images, and then serving the same model as an OpenAI-compatible API.",
+              "children": [
+                {
+                  "name": "Demo setup",
+                  "slug": "setup",
+                  "description": "Map of the demo, how to install LM Studio and the models, what to check before class, the fallback plan, and the sample document.",
+                  "markdown": "llms-in-production/local-llms/practice/setup.md"
+                },
+                {
+                  "name": "01 · Running a model locally",
+                  "slug": "running-a-model-locally",
+                  "description": "Quantizations in the catalog, Qwen3.5-9B on the GPU with tok/s and VRAM, summarizing and extracting JSON from a document offline, and reading a chart with Gemma 4 12B.",
+                  "markdown": "llms-in-production/local-llms/practice/01-running-a-model-locally.md"
+                },
+                {
+                  "name": "02 · The model as an API",
+                  "slug": "the-model-as-an-api",
+                  "description": "Starting the LM Studio server, calling it with curl, and a standard-library Python client whose only link to the laptop is BASE_URL.",
+                  "markdown": "llms-in-production/local-llms/practice/02-the-model-as-an-api.md"
                 }
               ]
             }
           ]
         },
         {
-          "name": "Articles · Skills",
-          "slug": "articles-skills",
-          "description": "A collection of articles about skills: what they are, how they work, and why they matter.",
-          "markdown": "present/articles-skills.md"
-        },
-        {
-          "name": "Claude Code & Tools",
-          "slug": "claude-code",
-          "description": "Claude Code, Claude Cowork, and Claude Design commands, the tooling for day-to-day work.",
-          "markdown": "present/claude-code.md"
-        },
-        {
-          "name": "Costs",
-          "slug": "costs",
-          "description": "Costs, tokens, and efficiency comparisons across models and platforms.",
-          "markdown": "present/costs.md"
-        }
-      ]
-    },
-    {
-      "name": "Future",
-      "slug": "future",
-      "description": "Where agents are heading: from language-based software assistants to multimodal systems that perceive, model, and plan in the physical world. World models in the JEPA lineage (V-JEPA 2 → LeWorldModel → HWM), latent-space planning, and the transition from Generative AI to Physical AI.",
-      "children": [
-        {
-          "name": "Foundations",
-          "slug": "foundations",
-          "description": "The conceptual bridge from present to future: from language-based software agents to multimodal agents that perceive, model, predict, and plan in the world.",
-          "markdown": "future/foundations.md"
-        },
-        {
-          "name": "Articles · World Models",
-          "slug": "articles",
-          "description": "A per-article summary of the LeCun/JEPA lineage, from the 2022 manifesto paper to the 2026 world models and distributed agentic AI at the edge.",
-          "markdown": "future/articles.md"
-        },
-        {
-          "name": "Best Practices",
-          "slug": "best-practices",
-          "description": "The overview from both presentations: the three eras of AI, autonomy levels, world-model architecture, hierarchical planning, risks, and governance.",
-          "markdown": "future/best-practices.md"
-        },
-        {
-          "name": "Experiments",
-          "slug": "experiments",
-          "description": "A digest of the benchmarks reported in the papers (HWM, Temporal Straightening, LeWorldModel, V-JEPA 2.1) with metric tables and the cross-cutting analysis.",
-          "markdown": "future/experiments.md"
-        },
-        {
-          "name": "Hands-On",
-          "slug": "hands-on",
-          "description": "Practical access to world models: which models to run, how to test them, video demos, industrial deployments, and step-by-step guides per model.",
-          "markdown": "future/hands-on.md",
+          "name": "LLMs with Amazon SageMaker",
+          "slug": "aws-sagemaker",
+          "description": "Douglas Chalegre's contribution: Amazon SageMaker platform setup, custom and JumpStart deployment, HyperPod scope, and a supplementary managed-endpoint walkthrough.",
           "children": [
             {
-              "name": "V-JEPA 2",
-              "slug": "vjepa2",
-              "description": "Video encoder + zero-shot robot planning. Colab, HuggingFace, PyTorch Hub.",
-              "markdown": "future/hands-on/vjepa2.md"
+              "name": "Theory",
+              "slug": "theory",
+              "description": "Platform concepts, setup, deployment paths, and endpoint operations based on the AWS references used in the presentation.",
+              "children": [
+                {
+                  "name": "Overview and references",
+                  "slug": "overview",
+                  "description": "Presentation scope, reading roadmap, and the four original AWS references.",
+                  "markdown": "llms-in-production/aws-sagemaker/theory/overview.md"
+                },
+                {
+                  "name": "Platform and setup",
+                  "slug": "platform-and-setup",
+                  "description": "Amazon SageMaker, Unified Studio, SageMaker AI, unified domains, and projects.",
+                  "markdown": "llms-in-production/aws-sagemaker/theory/01-platform-and-setup.md"
+                },
+                {
+                  "name": "Deployment and operations",
+                  "slug": "deployment-and-operations",
+                  "description": "Custom models, JumpStart, HyperPod prerequisites, request contracts, monitoring, and cleanup.",
+                  "markdown": "llms-in-production/aws-sagemaker/theory/02-deployment-and-operations.md"
+                }
+              ]
             },
             {
-              "name": "I-JEPA",
-              "slug": "ijepa",
-              "description": "The simplest entry point for understanding JEPA: 5 lines on HuggingFace, runs on CPU.",
-              "markdown": "future/hands-on/ijepa.md"
-            },
-            {
-              "name": "LeWorldModel",
-              "slug": "leworldmodel",
-              "description": "A complete train-predict-plan pipeline on a single GPU in a few hours. The most accessible JEPA.",
-              "markdown": "future/hands-on/leworldmodel.md"
-            },
-            {
-              "name": "DreamerV3",
-              "slug": "dreamerv3",
-              "description": "Training agents in imagination: Nature 2025, Minecraft diamond, a single hyperparameter set.",
-              "markdown": "future/hands-on/dreamerv3.md"
-            },
-            {
-              "name": "DreamerV4",
-              "slug": "dreamerv4",
-              "description": "Playing inside a world model in real time with a joystick. Interactive demos.",
-              "markdown": "future/hands-on/dreamerv4.md"
-            },
-            {
-              "name": "NVIDIA Cosmos 3",
-              "slug": "cosmos3",
-              "description": "An omnimodal world model (text + image + video + action). NIM containers, production-grade.",
-              "markdown": "future/hands-on/cosmos3.md"
-            },
-            {
-              "name": "NVIDIA Isaac Sim",
-              "slug": "isaac-sim",
-              "description": "Robotics simulation, digital twins, sim-to-real. Free, an industry standard.",
-              "markdown": "future/hands-on/isaac-sim.md"
-            },
-            {
-              "name": "World Labs Marble",
-              "slug": "marble",
-              "description": "3D world generation in the browser: no GPU, no code. API available.",
-              "markdown": "future/hands-on/marble.md"
+              "name": "Practice",
+              "slug": "practice",
+              "description": "Supplementary study procedure for a managed endpoint through SageMaker AI Studio.",
+              "children": [
+                {
+                  "name": "JumpStart endpoint walkthrough",
+                  "slug": "jumpstart-endpoint",
+                  "description": "Prepare, deploy, invoke, observe, and clean up a managed endpoint; includes a model-dependent Boto3 request example.",
+                  "markdown": "llms-in-production/aws-sagemaker/practice/01-jumpstart-endpoint.md"
+                }
+              ]
             }
           ]
         },
         {
-          "name": "Costs",
-          "slug": "costs",
-          "description": "Cost as compute and energy: 48× faster latent planning, model sizes, training/data cost, and the energy frontier at the edge.",
-          "markdown": "future/costs.md"
+          "name": "Group team",
+          "slug": "team",
+          "description": "The members of the LLMs in Production group.",
+          "markdown": "llms-in-production/team/team.md"
         }
       ]
     },
     {
-      "name": "Authors",
-      "slug": "authors",
-      "description": "The student teams behind this site — Past, Present, and Future — each with their LinkedIn and Lattes profiles.",
-      "markdown": "authors/authors.md"
+      "name": "Agentic Coding",
+      "slug": "agentic-coding",
+      "description": "Coding with AI agents, following Eden Marco's Agentic Coding with Claude Code: the theory of chapters 1 to 11 (context engineering, Claude Code's basic cycle, essential commands, MCP servers and plugins, GitHub automation, planning and parallel agents, subagents, output styles, agent skills, Claude Code Desktop with worktrees and cloud agents, and deep agents) and a hands-on comparison that builds the same app, HookHub, by vibe coding and with spec-driven design, plus the DevGuard laboratory and notebooks for chapters 8 and 9.",
+      "children": [
+        {
+          "name": "Theory",
+          "slug": "theory",
+          "description": "The concepts behind agentic coding, following chapters 1 to 11 of the book: why an agent is much more than a prompt, how Claude Code manages context, the basic cycle of building a project with it, its essential commands, MCP servers and plugins, how it automates GitHub issues and reviews, how plan mode, subagents and parallel agents structure the work, how output styles and skills shape and extend it, how worktrees and cloud agents run features side by side, and what makes an agent deep.",
+          "children": [
+            {
+              "name": "Ch. 1 · Context engineering",
+              "slug": "context-engineering",
+              "description": "The agent harness, prompt vs. context engineering, why context grows and fails (poisoning, confusion, clash), Claude Code's four strategies (write, select, compress, isolate), and the Goldilocks zone for system prompts.",
+              "markdown": "agentic-coding/theory/01-context-engineering.md"
+            },
+            {
+              "name": "Ch. 2 · The gist of Claude Code",
+              "slug": "the-gist-of-claude-code",
+              "description": "The basic cycle: create the project, /init and CLAUDE.md, the permission system, MCP with Playwright, frontend memory context, and spec-driven design in plan mode to build HookHub.",
+              "markdown": "agentic-coding/theory/02-the-gist-of-claude-code.md"
+            },
+            {
+              "name": "Ch. 3 · Essential commands in Claude Code",
+              "slug": "essential-commands",
+              "description": "Session, memory, hooks, rewind and skills.",
+              "markdown": "agentic-coding/theory/03-essential-commands.md"
+            },
+            {
+              "name": "Ch. 4 · MCP servers and plugins",
+              "slug": "mcp-servers-and-plugins",
+              "description": "Tool discovery, context, CodeMode and packaging.",
+              "markdown": "agentic-coding/theory/04-mcp-servers-and-plugins.md"
+            },
+            {
+              "name": "Ch. 5 · Claude Code and GitHub",
+              "slug": "claude-code-and-github",
+              "description": "GitHub Actions, installing the Claude GitHub App, the Tag Claude and Claude Code Review workflows, @claude on an issue, and how a missing CLAUDE.md led to a breaking change that a committed one fixed.",
+              "markdown": "agentic-coding/theory/05-claude-code-and-github.md"
+            },
+            {
+              "name": "Ch. 6 · Planning and multi-agent workflows",
+              "slug": "planning-and-multi-agent-workflows",
+              "description": "Plan mode as a read-only phase, spec-driven development with a persisted spec, refining the HookHub spec through feedback, and which tasks several Claude Code agents can run in parallel.",
+              "markdown": "agentic-coding/theory/06-planning-and-multi-agent-workflows.md"
+            },
+            {
+              "name": "Ch. 7 · Working with subagents",
+              "slug": "working-with-subagents",
+              "description": "What a subagent is and its file format, creating and testing one with /agents, context flow between the main agent and a subagent, steering it through its description and system prompt, and running many in parallel with the /infinite high-order prompt.",
+              "markdown": "agentic-coding/theory/07-working-with-subagents.md"
+            },
+            {
+              "name": "Ch. 8 · Output styles",
+              "slug": "output-styles",
+              "description": "What an output style is and its user and project scopes, how it replaces part of the system prompt, YAML as a response format, a style with an embedded workflow, several instances as a team of agents, and custom status lines.",
+              "markdown": "agentic-coding/theory/08-output-styles.md"
+            },
+            {
+              "name": "Ch. 9 · Understanding agent skills",
+              "slug": "understanding-agent-skills",
+              "description": "Progressive disclosure, installing skills, opinionated workflows with scripts (git-pushing), what drives skill selection, a script that calls claude -p, breaking the structure, context: fork, and skills vs. MCP, subagents and slash commands.",
+              "markdown": "agentic-coding/theory/09-understanding-agent-skills.md"
+            },
+            {
+              "name": "Ch. 10 · Using Claude Code Desktop",
+              "slug": "claude-code-desktop",
+              "description": "The Code tab in local worktree and cloud modes, Git worktrees, three HookHub features built in parallel by local and cloud agents, merging them through an integration branch, Claude Code on mobile, and when parallel agents backfire.",
+              "markdown": "agentic-coding/theory/10-claude-code-desktop.md"
+            },
+            {
+              "name": "Ch. 11 · Understanding deep agents",
+              "slug": "understanding-deep-agents",
+              "description": "Shallow (ReAct) vs. deep agents, why the innovation is in the harness, and the four pillars of a deep agent: a planning tool, subagents, a filesystem and a strong system prompt, in Claude Code and LangChain Deep Agents.",
+              "markdown": "agentic-coding/theory/11-understanding-deep-agents.md"
+            }
+          ]
+        },
+        {
+          "name": "Practice",
+          "slug": "practice",
+          "description": "The seminar demonstration: HookHub built twice with Claude Code, by vibe coding and with spec-driven design, with screenshots and a side-by-side comparison. DevGuard, the class project, demonstrates hooks and MCP exchanges (chapters 3 and 4) and is the base of the notebooks for chapters 8 and 9.",
+          "children": [
+            {
+              "name": "Vibe coding vs. spec-driven design",
+              "slug": "vibe-coding-vs-spec-driven-design",
+              "description": "One prompt vs. research, clarifying questions, a spec with acceptance criteria, a plan and tests: the same app, the same model, two very different results.",
+              "markdown": "agentic-coding/practice/vibe-coding-vs-spec-driven-design.md"
+            },
+            {
+              "name": "DevGuard · Chapters 3 and 4",
+              "slug": "devguard-claude-code",
+              "description": "A discount project demonstrates a local hook, Git and real MCP messages.",
+              "markdown": "agentic-coding/practice/devguard-claude-code.md"
+            },
+            {
+              "name": "08 · Output styles and the status line",
+              "slug": "output-styles-and-status-line",
+              "description": "Notebook: user and project styles, the system prompt model, a YAML plan with anchors, an HTML style with a workflow, one terminal per role, and a status line script tested with a sample transcript.",
+              "markdown": "agentic-coding/practice/08-output-styles-and-status-line.md"
+            },
+            {
+              "name": "09 · Agent skills",
+              "slug": "agent-skills",
+              "description": "Notebook: CLAUDE.md vs. a skill, the git-pushing skill committing in a real local repository, what drives selection, automatic approval and claude -p, the three broken-structure scenarios, and context: fork.",
+              "markdown": "agentic-coding/practice/09-agent-skills.md"
+            }
+          ]
+        },
+        {
+          "name": "Group team",
+          "slug": "team",
+          "description": "The members of the Agentic Coding group.",
+          "markdown": "agentic-coding/team/team.md"
+        }
+      ]
+    },
+    {
+      "name": "Generative Deep Learning",
+      "slug": "generative-deep-learning",
+      "description": "Generative models with deep learning, following David Foster's Generative Deep Learning (2nd ed.): the foundations of generative modeling and deep learning, then the six families of generative models (VAEs, GANs, autoregressive models, normalizing flows, energy-based models and diffusion models), with the group's training results and four interactive demos.",
+      "children": [
+        {
+          "name": "Theory",
+          "slug": "theory",
+          "description": "The concepts behind generative deep learning, following chapters 1 to 8 of the book: Part 1 covers the foundations (generative modeling and deep learning) and Part 2 covers the six families of generative models, one chapter each.",
+          "children": [
+            {
+              "name": "Overview",
+              "slug": "overview",
+              "description": "The roadmap of the two parts, how each family works around the intractable p(x), and the presentation slides.",
+              "markdown": "generative-deep-learning/theory/overview.md"
+            },
+            {
+              "name": "Part 1 · Foundations",
+              "slug": "foundations",
+              "description": "What a generative model is, the probability it rests on, and the deep learning building blocks every family uses.",
+              "children": [
+                {
+                  "name": "Ch. 1 · Generative modeling",
+                  "slug": "generative-modeling",
+                  "description": "Generative vs. discriminative, the 2D Hello World with p_data and p_model, the three pillars, latent space and manifolds, density, likelihood and MLE, and the taxonomy of generative models.",
+                  "markdown": "generative-deep-learning/theory/01-generative-modeling.md"
+                },
+                {
+                  "name": "Ch. 2 · Deep learning",
+                  "slug": "deep-learning",
+                  "description": "The MLP on CIFAR-10 (646,260 parameters, 49.0% accuracy), activations, loss, Adam, batches and epochs; then the CNN: sliding filters, stride and padding, batch normalization, dropout, and 71.5% accuracy with 592,554 parameters.",
+                  "markdown": "generative-deep-learning/theory/02-deep-learning.md"
+                }
+              ]
+            },
+            {
+              "name": "Part 2 · The six families",
+              "slug": "six-families",
+              "description": "The six families of generative models, in the book's order: variational autoencoders, GANs, autoregressive models, normalizing flows, energy-based models and diffusion models.",
+              "children": [
+                {
+                  "name": "Ch. 3 · Variational autoencoders",
+                  "slug": "variational-autoencoders",
+                  "description": "The infinite wardrobe, the three failures of a plain autoencoder, clouds instead of points, the reparameterization trick, KL divergence and β, faces on CelebA with latent arithmetic and morphing, and the blur limitation.",
+                  "markdown": "generative-deep-learning/theory/03-variational-autoencoders.md"
+                },
+                {
+                  "name": "Ch. 4 · Generative adversarial networks",
+                  "slug": "generative-adversarial-networks",
+                  "description": "The forger and the detective, DCGAN on LEGO bricks, alternating training, mode collapse and the misleading generator loss, WGAN-GP with the critic and gradient penalty, and CGAN with a label, with the group's results.",
+                  "markdown": "generative-deep-learning/theory/04-generative-adversarial-networks.md"
+                },
+                {
+                  "name": "Ch. 5 · Autoregressive models",
+                  "slug": "autoregressive-models",
+                  "description": "One element at a time: RNN vs. LSTM and the vanishing gradient, word vs. character tokens, the LSTM cell, an LSTM writing recipes with temperature, PixelCNN with masked convolutions drawing clothes, and the bridge to LLMs.",
+                  "markdown": "generative-deep-learning/theory/05-autoregressive-models.md"
+                },
+                {
+                  "name": "Ch. 6 · Normalizing flow models",
+                  "slug": "normalizing-flow-models",
+                  "description": "Jacob and the F.L.O.W. machine, the change of variables and the Jacobian determinant, RealNVP coupling layers and the two-moons example, GLOW's invertible 1×1 convolution and FFJORD's continuous flows.",
+                  "markdown": "generative-deep-learning/theory/06-normalizing-flow-models.md"
+                },
+                {
+                  "name": "Ch. 7 · Energy-based models",
+                  "slug": "energy-based-models",
+                  "description": "From noise to a digit: the Boltzmann distribution as an energy landscape, an energy CNN with swish, sampling with Langevin dynamics, training with contrastive divergence and a sample buffer, the results on MNIST, Boltzmann machines and RBMs, and the bridge to diffusion.",
+                  "markdown": "generative-deep-learning/theory/07-energy-based-models.md"
+                },
+                {
+                  "name": "Ch. 8 · Diffusion models",
+                  "slug": "diffusion-models",
+                  "description": "From noise to image: the forward process and one-step reparameterization, linear, cosine and offset cosine schedules, the noise-predicting U-Net, training with MAE, AdamW and EMA, and DDIM sampling.",
+                  "markdown": "generative-deep-learning/theory/08-diffusion-models.md"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Interactive demos",
+          "slug": "demos",
+          "description": "Four browser demos the group built for the presentation: a latent space lab comparing a plain autoencoder with a VAE, a GAN that trains live in the browser, a seminar that animates RealNVP, GLOW and FFJORD, and a diffusion lab covering noising, DDIM sampling, the U-Net and the group's training run.",
+          "children": [
+            {
+              "name": "VAE latent space lab",
+              "slug": "vae-lab",
+              "description": "Autoencoder vs. VAE on six Fashion-MNIST classes: the β tug of war, posterior collapse, the reparameterization trick and A → B morphing, with a live decoder.",
+              "markdown": "generative-deep-learning/demos/vae-lab.md"
+            },
+            {
+              "name": "GAN lab",
+              "slug": "gan-lab",
+              "description": "A GAN trained live in the browser on 2D points: the four phases of alternating training, a discriminator that dominates, mode collapse, the misleading loss, Wasserstein + gradient penalty and a conditional GAN, in an 8-step guided tour.",
+              "markdown": "generative-deep-learning/demos/gan-lab.md"
+            },
+            {
+              "name": "Normalizing flows seminar",
+              "slug": "normalizing-flows",
+              "description": "Five interactive slides: the F.L.O.W. machine, the rubber sheet, RealNVP coupling layers and two moons, the realnvp.ipynb notebook, and GLOW and FFJORD.",
+              "markdown": "generative-deep-learning/demos/normalizing-flows.md"
+            },
+            {
+              "name": "Diffusion models lab",
+              "slug": "diffusion-lab",
+              "description": "Four tabs on Oxford 102 Flowers: the forward process and schedules, DDIM vs. DDPM sampling step by step, the U-Net and its sinusoidal embedding, spherical interpolation and the group's 200-epoch training run.",
+              "markdown": "generative-deep-learning/demos/diffusion-lab.md"
+            }
+          ]
+        },
+        {
+          "name": "Group team",
+          "slug": "team",
+          "description": "The members of the Generative Deep Learning group.",
+          "markdown": "generative-deep-learning/team/team.md"
+        }
+      ]
     }
   ]
 }

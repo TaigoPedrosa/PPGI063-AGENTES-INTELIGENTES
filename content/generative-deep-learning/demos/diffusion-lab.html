@@ -1,0 +1,2145 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laboratório Interativo: Modelos de Difusão (Oxford 102 Flowers)</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            signal: {
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706',
+            },
+            noise: {
+              400: '#22d3ee',
+              500: '#06b6d4',
+              600: '#8b5cf6',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Estilização refinada para sliders e canvases pixel-art/64x64 */
+    input[type="range"] {
+      accent-color: #f59e0b;
+    }
+    input[type="range"].range-cyan {
+      accent-color: #22d3ee;
+    }
+    input[type="range"].range-violet {
+      accent-color: #a78bfa;
+    }
+    .canvas-crisp {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    .unet-node {
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .unet-node:hover rect {
+      filter: brightness(1.25);
+      stroke-width: 2.5;
+    }
+    .unet-node.active rect {
+      stroke: #fbbf24;
+      stroke-width: 3;
+      filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.45));
+    }
+    /* Scrollbar sutil */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- CABEÇALHO COMPACTO -->
+  <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/20">
+              DM
+            </span>
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">
+              Laboratório Interativo: <span class="text-amber-400">Modelos de Difusão</span>
+              <span class="hidden sm:inline text-slate-400 font-normal text-base">· Oxford 102 Flowers</span>
+            </h1>
+          </div>
+          <p class="text-xs text-slate-400 mt-1">
+            Baseado no Cap. 8 de <span class="text-slate-300 font-medium">Generative Deep Learning</span> e no notebook Keras <code class="font-mono text-cyan-400 bg-slate-900 px-1.5 py-0.5 rounded">ddm.ipynb</code>
+          </p>
+        </div>
+
+        <!-- Hiperparâmetros reais do notebook -->
+        <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
+          <span class="px-2 py-1 rounded-md bg-slate-900 border border-slate-800 text-slate-300">
+            Dataset: <strong class="text-amber-400">8.189</strong> (64×64)
+          </span>
+          <span class="px-2 py-1 rounded-md bg-slate-900 border border-slate-800 text-slate-300">
+            Batch: <strong class="text-white">64</strong>
+          </span>
+          <span class="px-2 py-1 rounded-md bg-slate-900 border border-slate-800 text-slate-300">
+            Épocas: <strong class="text-white">200</strong>
+          </span>
+          <span class="px-2 py-1 rounded-md bg-slate-900 border border-slate-800 text-slate-300">
+            EMA: <strong class="text-cyan-400">0.999</strong>
+          </span>
+          <span class="px-2 py-1 rounded-md bg-slate-900 border border-slate-800 text-slate-300">
+            Embed: <strong class="text-violet-400">32</strong>
+          </span>
+          <span class="px-2 py-1 rounded-md bg-slate-900 border border-slate-800 text-slate-300">
+            DDIM: <strong class="text-emerald-400">20 passos</strong>
+          </span>
+        </div>
+      </div>
+
+      <!-- NAVEGAÇÃO POR 4 ABAS -->
+      <nav class="mt-3.5 flex gap-1.5 overflow-x-auto pb-1" role="tablist">
+        <button data-tab="tab1" class="tab-btn active-tab shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 bg-amber-500/15 text-amber-300 border border-amber-500/40">
+          <span class="w-5 h-5 rounded-full bg-amber-500/20 text-amber-300 inline-flex items-center justify-center font-mono text-xs">1</span>
+          Processo Direto &amp; Schedules
+        </button>
+        <button data-tab="tab2" class="tab-btn shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200 hover:border-slate-700">
+          <span class="w-5 h-5 rounded-full bg-slate-800 text-slate-400 inline-flex items-center justify-center font-mono text-xs">2</span>
+          Processo Reverso &amp; DDIM
+        </button>
+        <button data-tab="tab3" class="tab-btn shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200 hover:border-slate-700">
+          <span class="w-5 h-5 rounded-full bg-slate-800 text-slate-400 inline-flex items-center justify-center font-mono text-xs">3</span>
+          U-Net &amp; Sinusoidal Embedding
+        </button>
+        <button data-tab="tab4" class="tab-btn shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200 hover:border-slate-700">
+          <span class="w-5 h-5 rounded-full bg-slate-800 text-slate-400 inline-flex items-center justify-center font-mono text-xs">4</span>
+          Interpolação &amp; Treino [B-1]
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- ===================================================================== -->
+    <!-- ABA 1: PROCESSO DIRETO & DIFFUSION SCHEDULES (train_step)             -->
+    <!-- ===================================================================== -->
+    <section id="tab1" class="tab-panel space-y-6">
+      <!-- Banner Didático da Equação -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="space-y-1.5 max-w-2xl">
+            <div class="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-amber-400">
+              <span>Slide 2 · Reparametrização (Forward Process)</span>
+            </div>
+            <h2 class="text-xl font-bold text-white">Atalho em 1 Passo e o "Mixer de Volume"</h2>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              Em vez de adicionar ruído 1.000 vezes em loop, a equação de reparametrização salta direto da flor real
+              <span class="text-amber-400 font-semibold">x₀</span> para qualquer instante <code class="font-mono text-white">t/T</code>.
+              Ela funciona como um <strong class="text-white">mixer de volume</strong>: diminui a intensidade da imagem na medida exata em que aumenta o ruído, mantendo sempre <code class="font-mono text-emerald-400">signal_rate² + noise_rate² = 1</code> (média 0, variância 1).
+            </p>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-xl px-5 py-4 font-mono text-center shrink-0">
+            <div class="text-base sm:text-lg text-white">
+              x<sub>t</sub> =
+              <span class="text-amber-400 font-bold">√ᾱ<sub>t</sub></span> · <span class="text-amber-300">x<sub>0</sub></span>
+              +
+              <span class="text-cyan-400 font-bold">√(1 − ᾱ<sub>t</sub>)</span> · <span class="text-cyan-300">ε</span>
+            </div>
+            <div class="text-xs text-slate-400 mt-1.5">
+              ε ~ N(0, I) &nbsp;|&nbsp; <span class="text-amber-400">signal_rate</span>² + <span class="text-cyan-400">noise_rate</span>² = 1
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controles Interativos da Aba 1 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-5">
+          <!-- Seletor de Flor -->
+          <div>
+            <label class="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-2">
+              1. Escolha a Imagem Real (x₀ — Oxford 102 Flowers 64×64)
+            </label>
+            <div id="t1-flower-selector" class="grid grid-cols-5 gap-2"></div>
+          </div>
+
+          <!-- Seletor de Schedule -->
+          <div>
+            <label class="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-2">
+              2. Diffusion Schedule (Células 15–17 do ddm.ipynb)
+            </label>
+            <div class="grid grid-cols-3 gap-2">
+              <button data-schedule="offset_cosine" class="t1-sched-btn px-2.5 py-2 rounded-lg text-xs font-semibold border transition-all bg-amber-500/20 border-amber-500 text-amber-300">
+                Offset Cosine<span class="block text-[10px] font-normal opacity-80">Padrão Notebook</span>
+              </button>
+              <button data-schedule="cosine" class="t1-sched-btn px-2.5 py-2 rounded-lg text-xs font-semibold border transition-all bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200">
+                Cosine<span class="block text-[10px] font-normal opacity-80">Nichol &amp; Dhariwal</span>
+              </button>
+              <button data-schedule="linear" class="t1-sched-btn px-2.5 py-2 rounded-lg text-xs font-semibold border transition-all bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200">
+                Linear<span class="block text-[10px] font-normal opacity-80">DDPM (T=1000)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Slider de Tempo t/T -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="t1-time-slider" class="text-xs font-mono uppercase tracking-wider text-slate-400">
+                3. Tempo de Difusão (t / T)
+              </label>
+              <span id="t1-time-label" class="font-mono text-sm font-bold text-amber-400 bg-slate-950 px-2.5 py-0.5 rounded border border-slate-800">
+                t/T = 0.35
+              </span>
+            </div>
+            <input id="t1-time-slider" type="range" min="0" max="1" step="0.01" value="0.35" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer" />
+            <div class="flex justify-between text-[11px] font-mono text-slate-500 mt-1">
+              <span>0.00 (Limpa)</span>
+              <span>0.50</span>
+              <span>1.00 (Ruído Puro)</span>
+            </div>
+
+            <div class="flex gap-2 mt-3">
+              <button id="t1-play-btn" class="flex-1 py-2 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition-all flex items-center justify-center gap-1.5">
+                <span id="t1-play-icon">▶</span> <span id="t1-play-text">Animar Corrupção</span>
+              </button>
+              <button id="t1-new-noise-btn" class="py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 font-semibold text-xs transition-all">
+                🎲 Novo Ruído (ε)
+              </button>
+            </div>
+          </div>
+
+          <!-- Mixer de Variância -->
+          <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-slate-300">Mixer de Variância (Soma = 100%)</span>
+              <span class="font-mono text-[11px] text-emerald-400">ᾱₜ + (1 − ᾱₜ) = 1.000</span>
+            </div>
+            <div class="w-full h-4 rounded-full overflow-hidden bg-slate-900 flex border border-slate-800">
+              <div id="t1-bar-signal" class="h-full bg-gradient-to-r from-amber-500 to-orange-400 transition-all duration-100" style="width: 70%"></div>
+              <div id="t1-bar-noise" class="h-full bg-gradient-to-r from-cyan-500 to-violet-500 transition-all duration-100" style="width: 30%"></div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs font-mono">
+              <div class="bg-slate-900/80 rounded-lg p-2 border border-amber-500/20">
+                <div class="text-amber-400 font-semibold">Sinal (ᾱₜ): <span id="t1-alpha-bar">70.0%</span></div>
+                <div class="text-slate-400 text-[11px]">signal_rate: <span id="t1-sig-rate" class="text-amber-300">0.837</span></div>
+              </div>
+              <div class="bg-slate-900/80 rounded-lg p-2 border border-cyan-500/20">
+                <div class="text-cyan-400 font-semibold">Ruído (1−ᾱₜ): <span id="t1-noise-var">30.0%</span></div>
+                <div class="text-slate-400 text-[11px]">noise_rate: <span id="t1-noise-rate" class="text-cyan-300">0.548</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Painel Visual da Equação (3 Canvases) + Gráfico dos 3 Schedules -->
+        <div class="lg:col-span-7 space-y-5">
+          <!-- 3 Canvases Lado a Lado -->
+          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5">
+            <h3 class="text-xs font-mono uppercase tracking-wider text-slate-400 mb-4">
+              Visualização em Tempo Real da Equação nos Pixels (64×64 RGB)
+            </h3>
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+              <!-- x_0 -->
+              <div class="flex flex-col items-center">
+                <div class="p-1.5 rounded-xl bg-slate-950 border-2 border-amber-500/50 shadow-lg shadow-amber-500/10">
+                  <canvas id="t1-canvas-x0" width="64" height="64" class="w-32 h-32 sm:w-36 sm:h-36 rounded-lg canvas-crisp"></canvas>
+                </div>
+                <span class="mt-2 text-xs font-mono font-bold text-amber-400">x₀ (Flor Real)</span>
+                <span id="t1-eq-sig" class="text-[11px] font-mono text-slate-400">× 0.837</span>
+              </div>
+
+              <div class="text-2xl font-mono font-bold text-slate-500">+</div>
+
+              <!-- epsilon -->
+              <div class="flex flex-col items-center">
+                <div class="p-1.5 rounded-xl bg-slate-950 border-2 border-cyan-500/50 shadow-lg shadow-cyan-500/10">
+                  <canvas id="t1-canvas-eps" width="64" height="64" class="w-32 h-32 sm:w-36 sm:h-36 rounded-lg canvas-crisp"></canvas>
+                </div>
+                <span class="mt-2 text-xs font-mono font-bold text-cyan-400">ε (Ruído Gaussiano)</span>
+                <span id="t1-eq-noise" class="text-[11px] font-mono text-slate-400">× 0.548</span>
+              </div>
+
+              <div class="text-2xl font-mono font-bold text-slate-500">=</div>
+
+              <!-- x_t -->
+              <div class="flex flex-col items-center">
+                <div class="p-1.5 rounded-xl bg-slate-950 border-2 border-white/40 shadow-lg">
+                  <canvas id="t1-canvas-xt" width="64" height="64" class="w-32 h-32 sm:w-36 sm:h-36 rounded-lg canvas-crisp"></canvas>
+                </div>
+                <span class="mt-2 text-xs font-mono font-bold text-white">xₜ (Imagem Ruidosa)</span>
+                <span id="t1-eq-t" class="text-[11px] font-mono text-slate-400">t/T = 0.35</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Gráfico Comparativo dos 3 Schedules (Células 19 e 20) -->
+          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-white">Comparativo dos Diffusion Schedules (Células 19 e 20)</h3>
+                <p class="text-xs text-slate-400">Note como o Linear destrói o sinal cedo demais, enquanto o Offset Cosine dosa gradualmente.</p>
+              </div>
+              <div class="flex items-center gap-3 text-[11px] font-mono">
+                <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-amber-400 inline-block"></span>Offset Cosine</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-cyan-400 inline-block"></span>Cosine</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-slate-400 inline-block border-t border-dashed"></span>Linear</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="bg-slate-950 rounded-xl p-3 border border-slate-800">
+                <div class="text-[11px] font-mono text-amber-400 mb-1">Proporção de Sinal: ᾱₜ = signal_rate²</div>
+                <canvas id="t1-chart-signal" width="320" height="160" class="w-full h-36"></canvas>
+              </div>
+              <div class="bg-slate-950 rounded-xl p-3 border border-slate-800">
+                <div class="text-[11px] font-mono text-cyan-400 mb-1">Proporção de Ruído: 1 − ᾱₜ = noise_rate²</div>
+                <canvas id="t1-chart-noise" width="320" height="160" class="w-full h-36"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card Didático: O que acontece no train_step -->
+      <div class="bg-gradient-to-r from-slate-900 via-slate-900 to-indigo-950/40 border border-slate-800 rounded-2xl p-5">
+        <div class="flex flex-col md:flex-row md:items-center gap-4">
+          <div class="w-11 h-11 rounded-xl bg-violet-500/20 border border-violet-500/40 flex items-center justify-center text-violet-300 font-mono font-bold text-lg shrink-0">
+            θ
+          </div>
+          <div class="space-y-1">
+            <h3 class="text-sm font-bold text-white">O que acontece dentro do <code class="font-mono text-cyan-400">train_step()</code> do notebook?</h3>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              A U-Net <strong class="text-white">não</strong> recebe a tarefa de desenhar a flor diretamente. Ela recebe apenas a imagem suja <code class="font-mono text-white">xₜ</code> e a variância do ruído <code class="font-mono text-cyan-300">noise_rates²</code>, e precisa <strong class="text-amber-300">prever o ruído total ε</strong> que foi misturado ali.
+              O otimizador <code class="font-mono text-violet-300">AdamW</code> minimiza o <strong class="text-white">MAE (Mean Absolute Error)</strong> entre o ruído real <code class="font-mono text-cyan-300">ε</code> e o ruído previsto <code class="font-mono text-amber-300">ε̂</code>, atualizando também a cópia estável <strong class="text-emerald-400">EMA (0.999)</strong>.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ABA 2: PROCESSO REVERSO & AMOSTRAGEM DDIM (denoise + reverse_diffusion) -->
+    <!-- ===================================================================== -->
+    <section id="tab2" class="tab-panel hidden space-y-6">
+      <!-- Controles da Aba 2 -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-mono uppercase tracking-wider text-cyan-400">Células 35–36 · Amostragem Iterativa</span>
+            <h2 class="text-xl font-bold text-white">Como uma Flor Nasce do Ruído Puro</h2>
+          </div>
+          <!-- Botões de Execução -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="t2-play-btn" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-all flex items-center gap-1.5 shadow-lg shadow-amber-500/20">
+              <span id="t2-play-icon">▶</span> <span id="t2-play-text">Gerar / Animar</span>
+            </button>
+            <button id="t2-reset-btn" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700">
+              ⏮ Reiniciar
+            </button>
+            <button id="t2-prev-btn" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700">
+              ◀ Anterior
+            </button>
+            <button id="t2-next-btn" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700">
+              Próximo ▶
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-2 border-t border-slate-800/80">
+          <!-- Passos (diffusion_steps) -->
+          <div class="space-y-2">
+            <div class="flex justify-between text-xs">
+              <span class="font-mono text-slate-400">diffusion_steps</span>
+              <span id="t2-steps-label" class="font-mono font-bold text-amber-400">20 passos</span>
+            </div>
+            <input id="t2-steps-slider" type="range" min="1" max="100" value="20" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer" />
+            <div class="flex flex-wrap gap-1">
+              <button data-steps="1" class="t2-step-chip px-2 py-0.5 rounded text-[11px] font-mono bg-slate-950 border border-slate-800 text-slate-400 hover:text-white">1</button>
+              <button data-steps="2" class="t2-step-chip px-2 py-0.5 rounded text-[11px] font-mono bg-slate-950 border border-slate-800 text-slate-400 hover:text-white">2</button>
+              <button data-steps="3" class="t2-step-chip px-2 py-0.5 rounded text-[11px] font-mono bg-slate-950 border border-slate-800 text-slate-400 hover:text-white">3</button>
+              <button data-steps="5" class="t2-step-chip px-2 py-0.5 rounded text-[11px] font-mono bg-slate-950 border border-slate-800 text-slate-400 hover:text-white">5</button>
+              <button data-steps="10" class="t2-step-chip px-2 py-0.5 rounded text-[11px] font-mono bg-slate-950 border border-slate-800 text-slate-400 hover:text-white">10</button>
+              <button data-steps="20" class="t2-step-chip px-2 py-0.5 rounded text-[11px] font-mono bg-amber-500/20 border border-amber-500 text-amber-300 font-bold">20</button>
+              <button data-steps="50" class="t2-step-chip px-2 py-0.5 rounded text-[11px] font-mono bg-slate-950 border border-slate-800 text-slate-400 hover:text-white">50</button>
+              <button data-steps="100" class="t2-step-chip px-2 py-0.5 rounded text-[11px] font-mono bg-slate-950 border border-slate-800 text-slate-400 hover:text-white">100</button>
+            </div>
+          </div>
+
+          <!-- Modo DDIM vs DDPM -->
+          <div class="space-y-2">
+            <span class="block text-xs font-mono text-slate-400">Modo de Amostragem</span>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button data-mode="ddim" class="t2-mode-btn py-2 px-2 rounded-lg text-xs font-semibold border bg-cyan-500/20 border-cyan-500 text-cyan-300">
+                DDIM (σₜ = 0)<span class="block text-[10px] font-normal opacity-80">Determinístico</span>
+              </button>
+              <button data-mode="ddpm" class="t2-mode-btn py-2 px-2 rounded-lg text-xs font-semibold border bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200">
+                DDPM (σₜ &gt; 0)<span class="block text-[10px] font-normal opacity-80">Estocástico</span>
+              </button>
+            </div>
+            <div class="flex items-center gap-2 text-[11px]">
+              <span class="text-slate-400 font-mono">Schedule:</span>
+              <select id="t2-schedule-select" class="flex-1 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-200 font-mono text-[11px]">
+                <option value="offset_cosine" selected>offset_cosine</option>
+                <option value="cosine">cosine</option>
+                <option value="linear">linear</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Seletor de Semente -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <span class="font-mono text-slate-400">Semente Inicial (Ruído x_T)</span>
+              <button id="t2-random-seed" class="text-[11px] text-cyan-400 hover:underline">🎲 Nova</button>
+            </div>
+            <div class="grid grid-cols-5 gap-1">
+              <button data-seed="0" class="t2-seed-btn py-1.5 rounded text-xs font-mono font-bold border bg-amber-500/20 border-amber-500 text-amber-300">#1</button>
+              <button data-seed="1" class="t2-seed-btn py-1.5 rounded text-xs font-mono border bg-slate-950 border-slate-800 text-slate-400 hover:text-white">#2</button>
+              <button data-seed="2" class="t2-seed-btn py-1.5 rounded text-xs font-mono border bg-slate-950 border-slate-800 text-slate-400 hover:text-white">#3</button>
+              <button data-seed="3" class="t2-seed-btn py-1.5 rounded text-xs font-mono border bg-slate-950 border-slate-800 text-slate-400 hover:text-white">#4</button>
+              <button data-seed="4" class="t2-seed-btn py-1.5 rounded text-xs font-mono border bg-slate-950 border-slate-800 text-slate-400 hover:text-white">#5</button>
+            </div>
+            <p id="t2-seed-hint" class="text-[11px] text-slate-400">
+              No DDIM, a Seed #1 sempre gera a <span class="text-amber-300">Calêndula Laranja</span>.
+            </p>
+          </div>
+
+          <!-- Velocidade & Status -->
+          <div class="space-y-2">
+            <div class="flex justify-between text-xs">
+              <span class="font-mono text-slate-400">Velocidade</span>
+              <span id="t2-speed-label" class="font-mono text-slate-300">Normal</span>
+            </div>
+            <input id="t2-speed-slider" type="range" min="1" max="5" value="3" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer range-cyan" />
+            <div class="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 flex items-center justify-between text-xs font-mono">
+              <span class="text-slate-400">Iteração:</span>
+              <span id="t2-step-counter" class="text-emerald-400 font-bold">Passo 0 / 20</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Painel Visual das 3 Etapas Internas de CADA Iteração -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Etapa 1: Entrada x_t -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-mono text-[11px] font-bold">1. ENTRADA (current_images)</span>
+              <span id="t2-s1-t" class="font-mono text-xs text-cyan-400">t = 1.00</span>
+            </div>
+            <p class="text-xs text-slate-400 mb-3">
+              Imagem ruidosa atual <code class="font-mono text-white">xₜ</code> que entra na U-Net junto com a taxa de ruído.
+            </p>
+          </div>
+          <div class="flex flex-col items-center my-2">
+            <div class="p-1.5 rounded-xl bg-slate-950 border border-slate-700">
+              <canvas id="t2-canvas-xt" width="64" height="64" class="w-40 h-40 rounded-lg canvas-crisp"></canvas>
+            </div>
+          </div>
+          <div class="mt-3 bg-slate-950 rounded-lg p-2.5 font-mono text-[11px] text-slate-300 border border-slate-800 space-y-0.5">
+            <div>signal_rate: <span id="t2-s1-sig" class="text-amber-400">0.020</span></div>
+            <div>noise_rate:  <span id="t2-s1-noise" class="text-cyan-400">1.000</span></div>
+          </div>
+        </div>
+
+        <!-- Etapa 2: denoise() -> pred_noises + pred_images -->
+        <div class="bg-slate-900/90 border border-amber-500/30 rounded-2xl p-4 flex flex-col justify-between relative">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono text-[11px] font-bold">2. denoise() — INVERTE FÓRMULA</span>
+              <span class="font-mono text-[11px] text-amber-400">U-Net (EMA)</span>
+            </div>
+            <p class="text-xs text-slate-400 mb-3">
+              A U-Net prevê o ruído <code class="font-mono text-cyan-300">ε̂</code> e isola <code class="font-mono text-amber-300">x̂₀</code> para espiar um rascunho da flor limpa.
+            </p>
+          </div>
+          <div class="grid grid-cols-2 gap-3 my-2">
+            <div class="flex flex-col items-center">
+              <div class="p-1 rounded-lg bg-slate-950 border border-cyan-500/40">
+                <canvas id="t2-canvas-pred-noise" width="64" height="64" class="w-28 h-28 rounded canvas-crisp"></canvas>
+              </div>
+              <span class="mt-1.5 text-[11px] font-mono text-cyan-400">pred_noises (ε̂)</span>
+            </div>
+            <div class="flex flex-col items-center">
+              <div class="p-1 rounded-lg bg-slate-950 border border-amber-500/50">
+                <canvas id="t2-canvas-pred-x0" width="64" height="64" class="w-28 h-28 rounded canvas-crisp"></canvas>
+              </div>
+              <span class="mt-1.5 text-[11px] font-mono text-amber-400">pred_images (x̂₀)</span>
+            </div>
+          </div>
+          <div class="mt-3 bg-slate-950 rounded-lg p-2.5 font-mono text-[11px] text-amber-200 border border-slate-800 text-center">
+            x̂₀ = (xₜ − noise_rate · ε̂) / signal_rate
+          </div>
+        </div>
+
+        <!-- Etapa 3: reverse_diffusion() -> x_{t-1} -->
+        <div class="bg-slate-900/90 border border-cyan-500/30 rounded-2xl p-4 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-mono text-[11px] font-bold">3. reverse_diffusion() — REAPLICA</span>
+              <span id="t2-s3-tnext" class="font-mono text-xs text-emerald-400">t_next = 0.95</span>
+            </div>
+            <p class="text-xs text-slate-400 mb-3">
+              Mistura o rascunho <code class="font-mono text-amber-300">x̂₀</code> com <code class="font-mono text-cyan-300">ε̂</code> em uma dose menor de ruído para o próximo passo.
+            </p>
+          </div>
+          <div class="flex flex-col items-center my-2">
+            <div class="p-1.5 rounded-xl bg-slate-950 border border-emerald-500/50">
+              <canvas id="t2-canvas-xprev" width="64" height="64" class="w-40 h-40 rounded-lg canvas-crisp"></canvas>
+            </div>
+          </div>
+          <div class="mt-3 bg-slate-950 rounded-lg p-2.5 font-mono text-[11px] text-cyan-200 border border-slate-800 text-center">
+            <span id="t2-s3-formula">xₜ₋₁ = next_sig · x̂₀ + next_noise · ε̂</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Diagnóstico Educativo de Qualidade x Passos -->
+      <div id="t2-quality-banner" class="bg-slate-900/80 border border-slate-800 rounded-xl px-4 py-3 text-xs sm:text-sm text-slate-300 flex items-center gap-3">
+        <span class="text-lg">💡</span>
+        <span id="t2-quality-text">Com 20 passos (padrão do notebook), a rede refina cor → forma → pétalas → texturas com ótimo custo-benefício.</span>
+      </div>
+
+      <!-- Filmstrip Clicável -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-white">Linha do Tempo da Geração (Clique em qualquer frame para inspecionar)</h3>
+          <span class="text-xs font-mono text-slate-400">Ruído Puro (t=1.0) → Flor Final (t=0.0)</span>
+        </div>
+        <div id="t2-filmstrip" class="flex gap-2.5 overflow-x-auto pb-2"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ABA 3: ARQUITETURA U-NET & SINUSOIDAL EMBEDDING (Células 22–25)       -->
+    <!-- ===================================================================== -->
+    <section id="tab3" class="tab-panel hidden space-y-6">
+      <!-- Seção Superior: Diagrama SVG Interativo da U-Net + Inspetor -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-8 bg-slate-900/90 border border-slate-800 rounded-2xl p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <span class="text-xs font-mono uppercase tracking-wider text-amber-400">Célula 25 · CNN Codificador-Decodificador</span>
+              <h2 class="text-lg font-bold text-white">Arquitetura U-Net Interativa</h2>
+            </div>
+            <span class="text-xs text-slate-400">Clique nos blocos para inspecionar tensores e código Keras</span>
+          </div>
+
+          <div class="w-full overflow-x-auto bg-slate-950 rounded-xl border border-slate-800 p-3">
+            <svg id="unet-svg" viewBox="0 0 760 400" class="w-full min-w-[620px] h-auto select-none">
+              <defs>
+                <marker id="arrow-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+                </marker>
+                <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24" />
+                </marker>
+              </defs>
+
+              <!-- Skip Connections (Setas Tracejadas Horizontais) -->
+              <line x1="215" y1="138" x2="545" y2="138" stroke="#fbbf24" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow-amber)" opacity="0.85" />
+              <text x="380" y="131" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono" font-size="10">Skip Connection (64×64×32)</text>
+
+              <line x1="245" y1="208" x2="515" y2="208" stroke="#fbbf24" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow-amber)" opacity="0.85" />
+              <text x="380" y="201" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono" font-size="10">Skip Connection (32×32×64)</text>
+
+              <line x1="275" y1="278" x2="485" y2="278" stroke="#fbbf24" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow-amber)" opacity="0.85" />
+              <text x="380" y="271" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono" font-size="10">Skip Connection (16×16×96)</text>
+
+              <!-- Conexões Verticais -->
+              <line x1="90" y1="62" x2="135" y2="95" stroke="#64748b" stroke-width="2" marker-end="url(#arrow-gray)" />
+              <line x1="240" y1="62" x2="195" y2="95" stroke="#22d3ee" stroke-width="2" marker-end="url(#arrow-gray)" />
+
+              <line x1="165" y1="158" x2="190" y2="188" stroke="#64748b" stroke-width="2" marker-end="url(#arrow-gray)" />
+              <line x1="195" y1="228" x2="220" y2="258" stroke="#64748b" stroke-width="2" marker-end="url(#arrow-gray)" />
+              <line x1="225" y1="298" x2="310" y2="335" stroke="#64748b" stroke-width="2" marker-end="url(#arrow-gray)" />
+
+              <line x1="450" y1="335" x2="535" y2="298" stroke="#64748b" stroke-width="2" marker-end="url(#arrow-gray)" />
+              <line x1="540" y1="258" x2="565" y2="228" stroke="#64748b" stroke-width="2" marker-end="url(#arrow-gray)" />
+              <line x1="570" y1="188" x2="595" y2="158" stroke="#64748b" stroke-width="2" marker-end="url(#arrow-gray)" />
+              <line x1="600" y1="118" x2="640" y2="68" stroke="#64748b" stroke-width="2" marker-end="url(#arrow-gray)" />
+
+              <!-- NÓ: Input Imagem -->
+              <g class="unet-node active" data-node="input_img">
+                <rect x="20" y="18" width="140" height="44" rx="8" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5" />
+                <text x="90" y="37" text-anchor="middle" fill="#fbbf24" font-family="Inter" font-size="11" font-weight="700">noisy_images</text>
+                <text x="90" y="52" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="10">64×64×3 → Conv 32</text>
+              </g>
+
+              <!-- NÓ: Sinusoidal Embedding -->
+              <g class="unet-node" data-node="sin_embed">
+                <rect x="175" y="18" width="150" height="44" rx="8" fill="#164e63" stroke="#22d3ee" stroke-width="1.5" />
+                <text x="250" y="37" text-anchor="middle" fill="#67e8f9" font-family="Inter" font-size="11" font-weight="700">Sinusoidal Embed</text>
+                <text x="250" y="52" text-anchor="middle" fill="#cffafe" font-family="JetBrains Mono" font-size="10">1×1×1 → 64×64×32</text>
+              </g>
+
+              <!-- NÓ: DownBlock 32 -->
+              <g class="unet-node" data-node="down32">
+                <rect x="105" y="118" width="110" height="40" rx="8" fill="#1e3a5f" stroke="#38bdf8" stroke-width="1.5" />
+                <text x="160" y="135" text-anchor="middle" fill="#f8fafc" font-family="Inter" font-size="11" font-weight="700">DownBlock(32)</text>
+                <text x="160" y="149" text-anchor="middle" fill="#93c5fd" font-family="JetBrains Mono" font-size="9.5">64×64 → 32×32</text>
+              </g>
+
+              <!-- NÓ: DownBlock 64 -->
+              <g class="unet-node" data-node="down64">
+                <rect x="135" y="188" width="110" height="40" rx="8" fill="#1e3a5f" stroke="#38bdf8" stroke-width="1.5" />
+                <text x="190" y="205" text-anchor="middle" fill="#f8fafc" font-family="Inter" font-size="11" font-weight="700">DownBlock(64)</text>
+                <text x="190" y="219" text-anchor="middle" fill="#93c5fd" font-family="JetBrains Mono" font-size="9.5">32×32 → 16×16</text>
+              </g>
+
+              <!-- NÓ: DownBlock 96 -->
+              <g class="unet-node" data-node="down96">
+                <rect x="165" y="258" width="110" height="40" rx="8" fill="#1e3a5f" stroke="#38bdf8" stroke-width="1.5" />
+                <text x="220" y="275" text-anchor="middle" fill="#f8fafc" font-family="Inter" font-size="11" font-weight="700">DownBlock(96)</text>
+                <text x="220" y="289" text-anchor="middle" fill="#93c5fd" font-family="JetBrains Mono" font-size="9.5">16×16 → 8×8</text>
+              </g>
+
+              <!-- NÓ: Bottleneck 128 -->
+              <g class="unet-node" data-node="bottleneck">
+                <rect x="295" y="332" width="170" height="46" rx="10" fill="#4c1d95" stroke="#a78bfa" stroke-width="2" />
+                <text x="380" y="352" text-anchor="middle" fill="#f5f3ff" font-family="Inter" font-size="11.5" font-weight="700">2× ResidualBlock(128)</text>
+                <text x="380" y="368" text-anchor="middle" fill="#ddd6fe" font-family="JetBrains Mono" font-size="10">Gargalo: 8×8×128</text>
+              </g>
+
+              <!-- NÓ: UpBlock 96 -->
+              <g class="unet-node" data-node="up96">
+                <rect x="485" y="258" width="110" height="40" rx="8" fill="#14532d" stroke="#34d399" stroke-width="1.5" />
+                <text x="540" y="275" text-anchor="middle" fill="#f8fafc" font-family="Inter" font-size="11" font-weight="700">UpBlock(96)</text>
+                <text x="540" y="289" text-anchor="middle" fill="#a7f3d0" font-family="JetBrains Mono" font-size="9.5">8×8 → 16×16</text>
+              </g>
+
+              <!-- NÓ: UpBlock 64 -->
+              <g class="unet-node" data-node="up64">
+                <rect x="515" y="188" width="110" height="40" rx="8" fill="#14532d" stroke="#34d399" stroke-width="1.5" />
+                <text x="570" y="205" text-anchor="middle" fill="#f8fafc" font-family="Inter" font-size="11" font-weight="700">UpBlock(64)</text>
+                <text x="570" y="219" text-anchor="middle" fill="#a7f3d0" font-family="JetBrains Mono" font-size="9.5">16×16 → 32×32</text>
+              </g>
+
+              <!-- NÓ: UpBlock 32 -->
+              <g class="unet-node" data-node="up32">
+                <rect x="545" y="118" width="110" height="40" rx="8" fill="#14532d" stroke="#34d399" stroke-width="1.5" />
+                <text x="600" y="135" text-anchor="middle" fill="#f8fafc" font-family="Inter" font-size="11" font-weight="700">UpBlock(32)</text>
+                <text x="600" y="149" text-anchor="middle" fill="#a7f3d0" font-family="JetBrains Mono" font-size="9.5">32×32 → 64×64</text>
+              </g>
+
+              <!-- NÓ: Output Conv -->
+              <g class="unet-node" data-node="output">
+                <rect x="580" y="18" width="155" height="44" rx="8" fill="#451a03" stroke="#fbbf24" stroke-width="1.5" />
+                <text x="657" y="37" text-anchor="middle" fill="#fde68a" font-family="Inter" font-size="11" font-weight="700">pred_noise (ε̂)</text>
+                <text x="657" y="52" text-anchor="middle" fill="#fcd34d" font-family="JetBrains Mono" font-size="10">Conv2D(3, 1×1) 64×64×3</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Inspetor Lateral da U-Net -->
+        <div class="lg:col-span-4 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono uppercase tracking-wider text-cyan-400">Inspetor do Bloco</span>
+              <span id="unet-insp-shape" class="text-xs font-mono px-2 py-0.5 rounded bg-slate-950 border border-slate-800 text-amber-400">64×64×3 → 64×64×64</span>
+            </div>
+            <h3 id="unet-insp-title" class="text-lg font-bold text-white">Entrada: noisy_images + Concatenate</h3>
+            <p id="unet-insp-desc" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              A imagem ruidosa passa por uma Conv2D 1×1 (32 canais) e é concatenada com o mapa espacial do Sinusoidal Embedding (32 canais), formando um tensor 64×64×64.
+            </p>
+            <div class="bg-slate-950 rounded-xl p-3 border border-slate-800 space-y-1.5">
+              <div class="text-[11px] font-mono text-slate-400 uppercase">Operações CNN Internas:</div>
+              <div id="unet-insp-ops" class="text-xs text-cyan-300 font-mono">Conv2D(32, 1×1) + Concatenate(axis=-1)</div>
+            </div>
+            <div class="bg-slate-950 rounded-xl p-3 border border-slate-800">
+              <div class="text-[11px] font-mono text-slate-400 uppercase mb-1.5">Código no ddm.ipynb:</div>
+              <pre id="unet-insp-code" class="text-[11px] font-mono text-emerald-300 overflow-x-auto leading-relaxed">noisy_images = layers.Input(shape=(64, 64, 3))
+x = layers.Conv2D(32, kernel_size=1)(noisy_images)
+x = layers.Concatenate()([x, noise_embedding])</pre>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-800 text-xs text-slate-400">
+            <strong class="text-white">Por que CNN pura?</strong> Sem camadas densas, a U-Net preserva a geometria espacial e prevê o ruído pixel a pixel.
+          </div>
+        </div>
+      </div>
+
+      <!-- Seção Inferior: Visualizador do Sinusoidal Embedding (Célula 23) -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-mono uppercase tracking-wider text-violet-400">Células 22 e 23 · Codificação de Frequências</span>
+            <h3 class="text-lg font-bold text-white">Visualizador Real do <code class="font-mono text-cyan-400">sinusoidal_embedding(x)</code></h3>
+            <p class="text-xs text-slate-400">
+              Transforma um único escalar (<code class="font-mono">noise_variance</code> ∈ [0, 1]) em um vetor de 32 dimensões (16 senos + 16 cossenos em escala logarítmica de 1 a 1000 Hz).
+            </p>
+          </div>
+          <div class="w-full md:w-72 bg-slate-950 border border-slate-800 rounded-xl p-3">
+            <div class="flex justify-between text-xs font-mono mb-1">
+              <span class="text-slate-400">noise_variance (x)</span>
+              <span id="t3-var-label" class="text-cyan-400 font-bold">0.35</span>
+            </div>
+            <input id="t3-var-slider" type="range" min="0" max="1" step="0.01" value="0.35" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer range-cyan" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Heatmap coolwarm -->
+          <div class="bg-slate-950 rounded-xl p-4 border border-slate-800">
+            <div class="flex justify-between items-center mb-2 text-xs font-mono">
+              <span class="text-slate-300">Heatmap (Célula 23 · cmap="coolwarm")</span>
+              <span class="text-slate-500">Eixo Y: Dim 0–31 | Eixo X: Var 0.0–1.0</span>
+            </div>
+            <canvas id="t3-heatmap" width="400" height="192" class="w-full h-48 rounded border border-slate-800"></canvas>
+            <div class="flex justify-between text-[10px] font-mono text-slate-400 mt-1.5">
+              <span class="text-blue-400">−1.0 (Azul)</span>
+              <span>0.0 (Neutro)</span>
+              <span class="text-red-400">+1.0 (Vermelho)</span>
+            </div>
+          </div>
+
+          <!-- Gráfico de Barras das 32 Dimensões -->
+          <div class="bg-slate-950 rounded-xl p-4 border border-slate-800">
+            <div class="flex justify-between items-center mb-2 text-xs font-mono">
+              <span class="text-slate-300">Vetor Gerado (32 dimensões em x = <span id="t3-bar-x" class="text-cyan-400">0.35</span>)</span>
+              <span class="text-slate-500">0–15: sin | 16–31: cos</span>
+            </div>
+            <canvas id="t3-bars" width="400" height="192" class="w-full h-48 rounded border border-slate-800"></canvas>
+            <div class="text-[11px] text-slate-400 mt-1.5">
+              Cada nível de ruído cria uma "assinatura de frequências" única que é replicada espacialmente (<code class="font-mono text-slate-300">UpSampling2D(64)</code>) e concatenada à imagem.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ABA 4: INTERPOLAÇÃO ESFÉRICA & TREINO REAL [B-1] (Células 33 e 37)    -->
+    <!-- ===================================================================== -->
+    <section id="tab4" class="tab-panel hidden space-y-6">
+      <!-- SEÇÃO A: INTERPOLAÇÃO NO ESPAÇO LATENTE (Célula 37 / Figura 8-16) -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-mono uppercase tracking-wider text-amber-400">Célula 37 · Figura 8-16</span>
+            <h2 class="text-xl font-bold text-white">Interpolação no Espaço Latente (DDIM Determinístico)</h2>
+            <p class="text-xs sm:text-sm text-slate-400">
+              Compare a <strong class="text-emerald-400">Interpolação Esférica</strong> (usada no notebook — mantém variância = 1.0) com a <strong class="text-rose-400">Interpolação Linear</strong> (derruba a variância para 0.5 no meio).
+            </p>
+          </div>
+          <!-- Toggle Esférica vs Linear -->
+          <div class="flex gap-1.5 shrink-0">
+            <button data-interp="spherical" class="t4-interp-btn px-3.5 py-2 rounded-lg text-xs font-semibold border bg-emerald-500/20 border-emerald-500 text-emerald-300">
+              Esférica: sin(πt/2)a + cos(πt/2)b
+            </button>
+            <button data-interp="linear" class="t4-interp-btn px-3.5 py-2 rounded-lg text-xs font-semibold border bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200">
+              Linear: t·a + (1−t)·b
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <!-- Seletores Flor A e Flor B + Slider t -->
+          <div class="lg:col-span-5 space-y-4">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Flor A (t = 1.0)</label>
+                <select id="t4-flower-a" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-2 text-xs text-amber-300 font-semibold"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Flor B (t = 0.0)</label>
+                <select id="t4-flower-b" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-2 text-xs text-cyan-300 font-semibold"></select>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-mono mb-1">
+                <span class="text-slate-400">Parâmetro t</span>
+                <span id="t4-t-label" class="text-amber-400 font-bold">t = 0.50</span>
+              </div>
+              <input id="t4-t-slider" type="range" min="0" max="1" step="0.05" value="0.50" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer" />
+            </div>
+
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 flex items-center justify-between">
+              <div>
+                <div class="text-xs text-slate-400">Variância Teórica do Ruído Combinado</div>
+                <div id="t4-var-explain" class="text-[11px] text-emerald-400 mt-0.5">sin²(πt/2) + cos²(πt/2) = 1.000 (Ideal!)</div>
+              </div>
+              <div id="t4-var-value" class="text-2xl font-mono font-bold text-emerald-400">1.000</div>
+            </div>
+          </div>
+
+          <!-- Preview Ruído Interpolado -> Flor Gerada -->
+          <div class="lg:col-span-7 flex flex-wrap items-center justify-center gap-6 bg-slate-950/80 border border-slate-800 rounded-xl p-4">
+            <div class="flex flex-col items-center">
+              <canvas id="t4-canvas-noise" width="64" height="64" class="w-32 h-32 rounded-lg canvas-crisp border border-cyan-500/40"></canvas>
+              <span class="mt-2 text-xs font-mono text-cyan-400">Ruído Combinado</span>
+            </div>
+            <div class="text-xl font-mono text-slate-500">→ DDIM (20) →</div>
+            <div class="flex flex-col items-center">
+              <canvas id="t4-canvas-flower" width="64" height="64" class="w-32 h-32 rounded-lg canvas-crisp border border-amber-500/50"></canvas>
+              <span class="mt-2 text-xs font-mono text-amber-400">Flor Gerada (t = <span id="t4-preview-t">0.50</span>)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tira de 11 Passos (t = 0.0 a 1.0) -->
+        <div>
+          <div class="text-xs font-mono text-slate-400 mb-2">Tira de 11 Passos (t = 0.0, 0.1, ..., 1.0 — igual à Célula 37):</div>
+          <div id="t4-strip" class="grid grid-cols-6 sm:grid-cols-11 gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- SEÇÃO B: RESULTADOS REAIS DO TREINAMENTO [B-1] (200 Épocas) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Gráfico Real de Loss + Slider de Época -->
+        <div class="lg:col-span-8 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-mono uppercase tracking-wider text-cyan-400">Célula 33 · Dados Reais do seu Treino em GPU</span>
+              <h3 class="text-lg font-bold text-white">Curva Real de <code class="font-mono text-amber-400">n_loss</code> (MAE) — 200 Épocas</h3>
+            </div>
+            <span id="t4-epoch-badge" class="font-mono text-xs px-2.5 py-1 rounded-lg bg-slate-950 border border-amber-500/40 text-amber-300 font-bold">
+              Época 191 · n_loss = 0.1713
+            </span>
+          </div>
+
+          <div class="bg-slate-950 rounded-xl p-3 border border-slate-800">
+            <canvas id="t4-loss-chart" width="640" height="230" class="w-full h-56"></canvas>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center gap-4 bg-slate-950/90 border border-slate-800 rounded-xl p-4">
+            <div class="flex-1 space-y-2">
+              <div class="flex justify-between text-xs font-mono">
+                <span class="text-slate-400">Inspecionar Época (Rede EMA)</span>
+                <span id="t4-epoch-text" class="text-amber-400 font-bold">Época 200 / 200</span>
+              </div>
+              <input id="t4-epoch-slider" type="range" min="1" max="200" value="200" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer" />
+              <p id="t4-epoch-stage" class="text-xs text-slate-300">
+                <strong class="text-emerald-400">Convergência fina (Épocas 100–200):</strong> Pétalas nítidas, contornos definidos e texturas realistas.
+              </p>
+            </div>
+            <div class="flex flex-col items-center shrink-0">
+              <canvas id="t4-epoch-preview" width="64" height="64" class="w-24 h-24 rounded-lg canvas-crisp border border-amber-500/50"></canvas>
+              <span class="text-[10px] font-mono text-slate-400 mt-1">Amostra EMA</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cards Comparativos: Loop [B-1] e Rede EMA -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="bg-slate-900/90 border border-emerald-500/30 rounded-2xl p-5 space-y-3">
+            <div class="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-emerald-400 uppercase">
+              <span>⚡ Otimização [B-1] (Célula 33)</span>
+            </div>
+            <h4 class="text-base font-bold text-white">Loop Customizado ~60× Mais Rápido</h4>
+            <div class="grid grid-cols-2 gap-2 font-mono text-xs">
+              <div class="bg-slate-950 p-2.5 rounded-lg border border-rose-500/30">
+                <div class="text-rose-400 font-bold">ddm.fit()</div>
+                <div class="text-slate-300 mt-0.5">~15.0 s/step</div>
+                <div class="text-[10px] text-slate-500">Keras 3 / XLA auto</div>
+              </div>
+              <div class="bg-slate-950 p-2.5 rounded-lg border border-emerald-500/40">
+                <div class="text-emerald-400 font-bold">Loop [B-1]</div>
+                <div class="text-white font-bold mt-0.5">0.236 s/step</div>
+                <div class="text-[10px] text-emerald-300">~30 s / época</div>
+              </div>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Mantendo exatamente o mesmo modelo, schedule, loss e <code class="font-mono text-cyan-300">train_step</code>, o loop Python eliminou o gargalo do <code class="font-mono">jit_compile="auto"</code>, viabilizando 200 épocas (127 steps/época) na GPU local.
+            </p>
+          </div>
+
+          <div class="bg-slate-900/90 border border-violet-500/30 rounded-2xl p-5 space-y-3">
+            <div class="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-violet-400 uppercase">
+              <span>🛡️ Estabilidade de Geração</span>
+            </div>
+            <h4 class="text-base font-bold text-white">Rede EMA (Decay = 0.999)</h4>
+            <div class="bg-slate-950 rounded-lg p-2.5 font-mono text-xs text-violet-200 border border-slate-800 text-center">
+              w_EMA ← 0.999 · w_EMA + 0.001 · w_atual
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              O modelo mantém duas cópias da U-Net: uma treinada por gradiente descendente e a cópia <strong class="text-white">EMA</strong>, que suaviza oscilações bruscas entre batches e é usada na hora de gerar as flores.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-800/80 py-4 text-center text-xs text-slate-500">
+    Laboratório Didático Autocontido · Modelos de Difusão (Cap. 8 — Generative Deep Learning &amp; ddm.ipynb)
+  </footer>
+
+  <!-- ======================================================================= -->
+  <!-- MOTOR JAVASCRIPT: PRNG, FLORES PROCEDURAIS 64x64, SCHEDULES E UI        -->
+  <!-- ======================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      const IMG_SIZE = 64;
+      const PIXEL_COUNT = IMG_SIZE * IMG_SIZE;
+
+      // =====================================================================
+      // 1. PRNG DETERMINÍSTICO (Mulberry32) + RUÍDO GAUSSIANO (Box-Muller)
+      // =====================================================================
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function generateGaussianNoise(seed) {
+        const rand = mulberry32(seed);
+        const arr = new Float32Array(PIXEL_COUNT * 3);
+        for (let i = 0; i < arr.length; i += 2) {
+          let u1 = rand();
+          let u2 = rand();
+          if (u1 < 1e-7) u1 = 1e-7;
+          const r = Math.sqrt(-2.0 * Math.log(u1));
+          const theta = 2.0 * Math.PI * u2;
+          arr[i] = r * Math.cos(theta);
+          if (i + 1 < arr.length) arr[i + 1] = r * Math.sin(theta);
+        }
+        return arr;
+      }
+
+      // =====================================================================
+      // 2. GERADOR PROCEDURAL DAS 5 FLORES (OXFORD 102 FLOWERS — 64x64)
+      // =====================================================================
+      const FLOWERS_META = [
+        { id: 0, name: 'Calêndula Laranja', short: 'Calêndula', color: '#f97316' },
+        { id: 1, name: 'Magnólia Rosa', short: 'Magnólia', color: '#f472b6' },
+        { id: 2, name: 'Rosa Branca', short: 'Rosa Branca', color: '#e2e8f0' },
+        { id: 3, name: 'Girassol Dourado', short: 'Girassol', color: '#eab308' },
+        { id: 4, name: 'Escabiosa Roxa', short: 'Escabiosa', color: '#a855f7' },
+      ];
+
+      function drawFlowerProcedural(id) {
+        const c = document.createElement('canvas');
+        c.width = IMG_SIZE;
+        c.height = IMG_SIZE;
+        const ctx = c.getContext('2d');
+
+        // Helper para folhas de fundo
+        function drawLeaves(baseColor, leafColor, count = 7) {
+          ctx.fillStyle = baseColor;
+          ctx.fillRect(0, 0, 64, 64);
+          for (let i = 0; i < count; i++) {
+            const ang = (i / count) * Math.PI * 2 + 0.3;
+            ctx.save();
+            ctx.translate(32 + Math.cos(ang) * 20, 32 + Math.sin(ang) * 20);
+            ctx.rotate(ang);
+            ctx.fillStyle = i % 2 === 0 ? leafColor : baseColor;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 16, 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        if (id === 0) {
+          // 1. Calêndula Laranja (Marigold — flor clássica do Cap. 8)
+          drawLeaves('#1b3b18', '#2d5a27', 9);
+          const layers = [
+            { count: 16, r: 22, w: 5.5, col: '#ea580c' },
+            { count: 14, r: 17, w: 5.0, col: '#f97316' },
+            { count: 12, r: 12, w: 4.2, col: '#fb923c' },
+          ];
+          layers.forEach((l, li) => {
+            for (let i = 0; i < l.count; i++) {
+              const ang = (i / l.count) * Math.PI * 2 + li * 0.25;
+              ctx.save();
+              ctx.translate(32, 32);
+              ctx.rotate(ang);
+              ctx.fillStyle = l.col;
+              ctx.beginPath();
+              ctx.ellipse(l.r * 0.55, 0, l.r * 0.55, l.w, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
+          });
+          // Miolo vermelho-escuro
+          const grad = ctx.createRadialGradient(32, 32, 1, 32, 32, 8);
+          grad.addColorStop(0, '#450a0a');
+          grad.addColorStop(0.6, '#991b1b');
+          grad.addColorStop(1, '#c2410c');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(32, 32, 8, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (id === 1) {
+          // 2. Magnólia Rosa
+          drawLeaves('#27221f', '#3f352c', 6);
+          for (let i = 0; i < 6; i++) {
+            const ang = (i / 6) * Math.PI * 2 - Math.PI / 2;
+            ctx.save();
+            ctx.translate(32, 32);
+            ctx.rotate(ang);
+            const g = ctx.createLinearGradient(0, 0, 26, 0);
+            g.addColorStop(0, '#9d174d');
+            g.addColorStop(0.35, '#f9a8d4');
+            g.addColorStop(1, '#fdf2f8');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.ellipse(13, 0, 14, 9.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+          ctx.fillStyle = '#831843';
+          ctx.beginPath();
+          ctx.arc(32, 32, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(32, 32, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (id === 2) {
+          // 3. Rosa Branca (céu azul + folhas)
+          const bg = ctx.createLinearGradient(0, 0, 0, 64);
+          bg.addColorStop(0, '#38bdf8');
+          bg.addColorStop(0.6, '#0284c7');
+          bg.addColorStop(1, '#14532d');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, 64, 64);
+          // Folhas base
+          ctx.fillStyle = '#166534';
+          ctx.beginPath();
+          ctx.ellipse(14, 50, 14, 7, -0.5, 0, Math.PI * 2);
+          ctx.ellipse(50, 50, 14, 7, 0.5, 0, Math.PI * 2);
+          ctx.fill();
+          // Pétalas concêntricas creme/brancas
+          const rings = [
+            { n: 7, r: 19, rad: 10, col: '#e2e8f0' },
+            { n: 6, r: 13, rad: 8.5, col: '#f8fafc' },
+            { n: 5, r: 7, rad: 6.5, col: '#fefce8' },
+          ];
+          rings.forEach((rg, ri) => {
+            for (let i = 0; i < rg.n; i++) {
+              const a = (i / rg.n) * Math.PI * 2 + ri * 0.5;
+              ctx.fillStyle = rg.col;
+              ctx.strokeStyle = '#cbd5e1';
+              ctx.lineWidth = 0.8;
+              ctx.beginPath();
+              ctx.arc(32 + Math.cos(a) * rg.r * 0.65, 32 + Math.sin(a) * rg.r * 0.65, rg.rad, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            }
+          });
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(32, 32, 4, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (id === 3) {
+          // 4. Girassol Dourado
+          drawLeaves('#14532d', '#15803d', 8);
+          for (let i = 0; i < 18; i++) {
+            const a = (i / 18) * Math.PI * 2;
+            ctx.save();
+            ctx.translate(32, 32);
+            ctx.rotate(a);
+            ctx.fillStyle = i % 2 === 0 ? '#facc15' : '#eab308';
+            ctx.beginPath();
+            ctx.ellipse(17, 0, 11, 3.6, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+          const mg = ctx.createRadialGradient(32, 32, 2, 32, 32, 11);
+          mg.addColorStop(0, '#451a03');
+          mg.addColorStop(0.7, '#78350f');
+          mg.addColorStop(1, '#92400e');
+          ctx.fillStyle = mg;
+          ctx.beginPath();
+          ctx.arc(32, 32, 11, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // 5. Escabiosa Roxa
+          drawLeaves('#1e3a1e', '#365314', 10);
+          for (let i = 0; i < 14; i++) {
+            const a = (i / 14) * Math.PI * 2;
+            ctx.save();
+            ctx.translate(32, 32);
+            ctx.rotate(a);
+            ctx.fillStyle = i % 2 === 0 ? '#a855f7' : '#c084fc';
+            ctx.beginPath();
+            ctx.ellipse(15, 0, 11, 4.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+          ctx.fillStyle = '#581c87';
+          ctx.beginPath();
+          ctx.arc(32, 32, 8.5, 0, Math.PI * 2);
+          ctx.fill();
+          // Pontinhos lilás no centro
+          ctx.fillStyle = '#f3e8ff';
+          for (let i = 0; i < 8; i++) {
+            const a = (i / 8) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.arc(32 + Math.cos(a) * 4.5, 32 + Math.sin(a) * 4.5, 1.1, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Converte para Float32Array normalizado em [-1, 1] (média ~0, variância ~1)
+        const imgData = ctx.getImageData(0, 0, IMG_SIZE, IMG_SIZE).data;
+        const tensor = new Float32Array(PIXEL_COUNT * 3);
+        for (let i = 0, j = 0; i < imgData.length; i += 4, j += 3) {
+          tensor[j] = (imgData[i] / 255.0) * 2.0 - 1.0;
+          tensor[j + 1] = (imgData[i + 1] / 255.0) * 2.0 - 1.0;
+          tensor[j + 2] = (imgData[i + 2] / 255.0) * 2.0 - 1.0;
+        }
+        return { canvas: c, tensor };
+      }
+
+      // Pré-gera as 5 flores
+      const FLOWERS = FLOWERS_META.map((m) => ({
+        ...m,
+        ...drawFlowerProcedural(m.id),
+      }));
+
+      // Renderiza um tensor [-1, 1] (ou ruído gaussiano) em um canvas 64x64
+      function renderTensorToCanvas(canvas, tensor, isNoise = false) {
+        const ctx = canvas.getContext('2d');
+        const imgData = ctx.createImageData(IMG_SIZE, IMG_SIZE);
+        const d = imgData.data;
+        const scale = isNoise ? 0.25 : 0.5; // Ruído N(0,1) mapeado visualmente em [0,1]
+        for (let i = 0, j = 0; i < d.length; i += 4, j += 3) {
+          const r = Math.max(0, Math.min(1, tensor[j] * scale + 0.5));
+          const g = Math.max(0, Math.min(1, tensor[j + 1] * scale + 0.5));
+          const b = Math.max(0, Math.min(1, tensor[j + 2] * scale + 0.5));
+          d[i] = Math.round(r * 255);
+          d[i + 1] = Math.round(g * 255);
+          d[i + 2] = Math.round(b * 255);
+          d[i + 3] = 255;
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
+
+      // Blur espacial simples (box blur) em tensor 64x64x3 para simular rascunhos borrados da U-Net
+      function blurTensor(src, radius) {
+        if (radius <= 0) return new Float32Array(src);
+        const r = Math.min(10, Math.round(radius));
+        const tmp = new Float32Array(src.length);
+        const out = new Float32Array(src.length);
+        // Horizontal
+        for (let y = 0; y < IMG_SIZE; y++) {
+          for (let x = 0; x < IMG_SIZE; x++) {
+            let sr = 0, sg = 0, sb = 0, cnt = 0;
+            for (let dx = -r; dx <= r; dx++) {
+              const nx = Math.max(0, Math.min(IMG_SIZE - 1, x + dx));
+              const idx = (y * IMG_SIZE + nx) * 3;
+              sr += src[idx]; sg += src[idx + 1]; sb += src[idx + 2]; cnt++;
+            }
+            const oidx = (y * IMG_SIZE + x) * 3;
+            tmp[oidx] = sr / cnt; tmp[oidx + 1] = sg / cnt; tmp[oidx + 2] = sb / cnt;
+          }
+        }
+        // Vertical
+        for (let y = 0; y < IMG_SIZE; y++) {
+          for (let x = 0; x < IMG_SIZE; x++) {
+            let sr = 0, sg = 0, sb = 0, cnt = 0;
+            for (let dy = -r; dy <= r; dy++) {
+              const ny = Math.max(0, Math.min(IMG_SIZE - 1, y + dy));
+              const idx = (ny * IMG_SIZE + x) * 3;
+              sr += tmp[idx]; sg += tmp[idx + 1]; sb += tmp[idx + 2]; cnt++;
+            }
+            const oidx = (y * IMG_SIZE + x) * 3;
+            out[oidx] = sr / cnt; out[oidx + 1] = sg / cnt; out[oidx + 2] = sb / cnt;
+          }
+        }
+        return out;
+      }
+
+      // =====================================================================
+      // 3. DIFFUSION SCHEDULES EXATOS DO NOTEBOOK ddm.ipynb (Células 15–17)
+      // =====================================================================
+      const LINEAR_T = 1000;
+      const LINEAR_ALPHA_BARS = new Float32Array(LINEAR_T + 1);
+      (function precomputeLinear() {
+        const minRate = 0.0001;
+        const maxRate = 0.02;
+        let prod = 1.0;
+        LINEAR_ALPHA_BARS[0] = 1.0;
+        for (let i = 1; i <= LINEAR_T; i++) {
+          const t = (i - 1) / LINEAR_T;
+          const beta = minRate + t * (maxRate - minRate);
+          prod *= (1.0 - beta);
+          LINEAR_ALPHA_BARS[i] = prod;
+        }
+      })();
+
+      function getScheduleRates(schedule, t) {
+        const tc = Math.max(0, Math.min(1, t));
+        if (schedule === 'offset_cosine') {
+          const minSig = 0.02;
+          const maxSig = 0.95;
+          const startAngle = Math.acos(maxSig);
+          const endAngle = Math.acos(minSig);
+          const angle = startAngle + tc * (endAngle - startAngle);
+          return { signalRate: Math.cos(angle), noiseRate: Math.sin(angle) };
+        } else if (schedule === 'cosine') {
+          const angle = tc * (Math.PI / 2);
+          return { signalRate: Math.cos(angle), noiseRate: Math.sin(angle) };
+        } else {
+          // linear (DDPM original T=1000)
+          const idx = Math.min(LINEAR_T, Math.round(tc * LINEAR_T));
+          const alphaBar = LINEAR_ALPHA_BARS[idx];
+          return { signalRate: Math.sqrt(alphaBar), noiseRate: Math.sqrt(1.0 - alphaBar) };
+        }
+      }
+
+      // =====================================================================
+      // 4. NAVEGAÇÃO POR ABAS
+      // =====================================================================
+      const tabBtns = document.querySelectorAll('.tab-btn');
+      const tabPanels = document.querySelectorAll('.tab-panel');
+
+      tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          tabBtns.forEach((b) => {
+            const isTarget = b.dataset.tab === target;
+            b.className = isTarget
+              ? 'tab-btn active-tab shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 bg-amber-500/15 text-amber-300 border border-amber-500/40'
+              : 'tab-btn shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200 hover:border-slate-700';
+          });
+          tabPanels.forEach((p) => {
+            p.classList.toggle('hidden', p.id !== target);
+          });
+          if (target === 'tab3') drawSinusoidalVisuals();
+          if (target === 'tab4') {
+            updateTab4Interp();
+            updateTab4Epoch();
+          }
+        });
+      });
+
+      // =====================================================================
+      // 5. ABA 1: PROCESSO DIRETO & DIFFUSION SCHEDULES
+      // =====================================================================
+      const t1State = {
+        flowerId: 0,
+        schedule: 'offset_cosine',
+        t: 0.35,
+        noiseSeed: 42,
+        noiseTensor: generateGaussianNoise(42),
+        playing: false,
+        rafId: null,
+      };
+
+      // Monta seletor das 5 flores
+      const t1FlowerContainer = document.getElementById('t1-flower-selector');
+      FLOWERS.forEach((f) => {
+        const btn = document.createElement('button');
+        btn.className = `t1-flower-btn flex flex-col items-center p-1.5 rounded-xl border transition-all ${
+          f.id === 0 ? 'bg-amber-500/20 border-amber-500' : 'bg-slate-950 border-slate-800 hover:border-slate-600'
+        }`;
+        btn.dataset.id = f.id;
+        const c = document.createElement('canvas');
+        c.width = 64; c.height = 64;
+        c.className = 'w-11 h-11 rounded-lg canvas-crisp';
+        c.getContext('2d').drawImage(f.canvas, 0, 0);
+        const span = document.createElement('span');
+        span.className = 'text-[10px] text-slate-300 mt-1 truncate w-full text-center';
+        span.textContent = f.short;
+        btn.appendChild(c);
+        btn.appendChild(span);
+        btn.addEventListener('click', () => {
+          t1State.flowerId = f.id;
+          document.querySelectorAll('.t1-flower-btn').forEach((b) => {
+            const active = Number(b.dataset.id) === f.id;
+            b.className = `t1-flower-btn flex flex-col items-center p-1.5 rounded-xl border transition-all ${
+              active ? 'bg-amber-500/20 border-amber-500' : 'bg-slate-950 border-slate-800 hover:border-slate-600'
+            }`;
+          });
+          updateTab1();
+        });
+        t1FlowerContainer.appendChild(btn);
+      });
+
+      document.querySelectorAll('.t1-sched-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          t1State.schedule = btn.dataset.schedule;
+          document.querySelectorAll('.t1-sched-btn').forEach((b) => {
+            const active = b.dataset.schedule === t1State.schedule;
+            b.className = `t1-sched-btn px-2.5 py-2 rounded-lg text-xs font-semibold border transition-all ${
+              active ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+            }`;
+          });
+          updateTab1();
+        });
+      });
+
+      const t1Slider = document.getElementById('t1-time-slider');
+      t1Slider.addEventListener('input', (e) => {
+        t1State.t = parseFloat(e.target.value);
+        updateTab1();
+      });
+
+      document.getElementById('t1-new-noise-btn').addEventListener('click', () => {
+        t1State.noiseSeed = Math.floor(Math.random() * 100000);
+        t1State.noiseTensor = generateGaussianNoise(t1State.noiseSeed);
+        updateTab1();
+      });
+
+      const t1PlayBtn = document.getElementById('t1-play-btn');
+      t1PlayBtn.addEventListener('click', () => {
+        t1State.playing = !t1State.playing;
+        document.getElementById('t1-play-icon').textContent = t1State.playing ? '⏸' : '▶';
+        document.getElementById('t1-play-text').textContent = t1State.playing ? 'Pausar' : 'Animar Corrupção';
+        if (t1State.playing) {
+          if (t1State.t >= 0.99) t1State.t = 0;
+          const stepAnim = () => {
+            if (!t1State.playing) return;
+            t1State.t = Math.min(1, t1State.t + 0.008);
+            t1Slider.value = t1State.t.toFixed(2);
+            updateTab1();
+            if (t1State.t >= 1) {
+              t1State.playing = false;
+              document.getElementById('t1-play-icon').textContent = '▶';
+              document.getElementById('t1-play-text').textContent = 'Animar Corrupção';
+            } else {
+              t1State.rafId = requestAnimationFrame(stepAnim);
+            }
+          };
+          t1State.rafId = requestAnimationFrame(stepAnim);
+        } else if (t1State.rafId) {
+          cancelAnimationFrame(t1State.rafId);
+        }
+      });
+
+      function drawScheduleChart(canvasId, mode) {
+        const canvas = document.getElementById(canvasId);
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width;
+        const H = canvas.height;
+        const pad = { l: 28, r: 10, t: 10, b: 22 };
+        const pw = W - pad.l - pad.r;
+        const ph = H - pad.t - pad.b;
+
+        ctx.clearRect(0, 0, W, H);
+        // Grid
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1;
+        [0, 0.5, 1].forEach((v) => {
+          const y = pad.t + (1 - v) * ph;
+          ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+          ctx.fillStyle = '#64748b';
+          ctx.font = '10px JetBrains Mono';
+          ctx.fillText(v.toFixed(1), 4, y + 3);
+        });
+        [0, 0.5, 1].forEach((v) => {
+          const x = pad.l + v * pw;
+          ctx.fillStyle = '#64748b';
+          ctx.fillText(v.toFixed(1), x - 8, H - 5);
+        });
+
+        const curves = [
+          { id: 'linear', color: '#94a3b8', dash: [4, 4] },
+          { id: 'cosine', color: '#22d3ee', dash: [] },
+          { id: 'offset_cosine', color: '#fbbf24', dash: [] },
+        ];
+
+        curves.forEach((c) => {
+          ctx.save();
+          ctx.strokeStyle = c.color;
+          ctx.lineWidth = c.id === t1State.schedule ? 3 : 1.5;
+          ctx.globalAlpha = c.id === t1State.schedule ? 1.0 : 0.45;
+          ctx.setLineDash(c.dash);
+          ctx.beginPath();
+          for (let i = 0; i <= 100; i++) {
+            const tt = i / 100;
+            const { signalRate, noiseRate } = getScheduleRates(c.id, tt);
+            const val = mode === 'signal' ? signalRate * signalRate : noiseRate * noiseRate;
+            const x = pad.l + tt * pw;
+            const y = pad.t + (1 - val) * ph;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // Marcador vertical sincronizado com t/T
+        const mx = pad.l + t1State.t * pw;
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(mx, pad.t); ctx.lineTo(mx, H - pad.b); ctx.stroke();
+        ctx.setLineDash([]);
+
+        const { signalRate, noiseRate } = getScheduleRates(t1State.schedule, t1State.t);
+        const curVal = mode === 'signal' ? signalRate * signalRate : noiseRate * noiseRate;
+        const my = pad.t + (1 - curVal) * ph;
+        ctx.fillStyle = mode === 'signal' ? '#fbbf24' : '#22d3ee';
+        ctx.beginPath(); ctx.arc(mx, my, 4.5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      function updateTab1() {
+        const flower = FLOWERS[t1State.flowerId];
+        const { signalRate, noiseRate } = getScheduleRates(t1State.schedule, t1State.t);
+        const alphaBar = signalRate * signalRate;
+        const noiseVar = noiseRate * noiseRate;
+
+        // Calcula x_t = signalRate * x_0 + noiseRate * eps
+        const xt = new Float32Array(PIXEL_COUNT * 3);
+        const x0 = flower.tensor;
+        const eps = t1State.noiseTensor;
+        for (let i = 0; i < xt.length; i++) {
+          xt[i] = signalRate * x0[i] + noiseRate * eps[i];
+        }
+
+        renderTensorToCanvas(document.getElementById('t1-canvas-x0'), x0, false);
+        renderTensorToCanvas(document.getElementById('t1-canvas-eps'), eps, true);
+        renderTensorToCanvas(document.getElementById('t1-canvas-xt'), xt, false);
+
+        document.getElementById('t1-time-label').textContent = `t/T = ${t1State.t.toFixed(2)}`;
+        document.getElementById('t1-eq-sig').textContent = `× ${signalRate.toFixed(3)}`;
+        document.getElementById('t1-eq-noise').textContent = `× ${noiseRate.toFixed(3)}`;
+        document.getElementById('t1-eq-t').textContent = `t/T = ${t1State.t.toFixed(2)}`;
+
+        document.getElementById('t1-bar-signal').style.width = `${(alphaBar * 100).toFixed(1)}%`;
+        document.getElementById('t1-bar-noise').style.width = `${(noiseVar * 100).toFixed(1)}%`;
+        document.getElementById('t1-alpha-bar').textContent = `${(alphaBar * 100).toFixed(1)}%`;
+        document.getElementById('t1-noise-var').textContent = `${(noiseVar * 100).toFixed(1)}%`;
+        document.getElementById('t1-sig-rate').textContent = signalRate.toFixed(3);
+        document.getElementById('t1-noise-rate').textContent = noiseRate.toFixed(3);
+
+        drawScheduleChart('t1-chart-signal', 'signal');
+        drawScheduleChart('t1-chart-noise', 'noise');
+      }
+
+      // =====================================================================
+      // 6. ABA 2: PROCESSO REVERSO & AMOSTRAGEM DDIM / DDPM
+      // =====================================================================
+      const t2State = {
+        steps: 20,
+        schedule: 'offset_cosine',
+        mode: 'ddim',
+        seedIdx: 0,
+        currentStep: 0, // 0 .. steps-1
+        speed: 3,
+        playing: false,
+        timer: null,
+        trajectory: [],
+      };
+
+      function buildReverseTrajectory() {
+        const flower = FLOWERS[t2State.seedIdx];
+        const baseNoise = generateGaussianNoise(1000 + t2State.seedIdx * 77);
+        const N = t2State.steps;
+        const stepSize = 1.0 / N;
+
+        // Qualidade final depende do número de passos (reproduzindo Célula 36 / Fig 8-15)
+        // 1 passo -> borrão alto; 2-5 -> forma básica; 20 -> nítido; 100 -> muito nítido
+        const stepsQualityFactor = Math.min(1.0, Math.pow(N / 18, 0.65));
+
+        const traj = [];
+        let currentImg = new Float32Array(baseNoise);
+
+        for (let step = 0; step < N; step++) {
+          const t = Math.max(0.001, 1.0 - step * stepSize);
+          const tNext = Math.max(0.0, t - stepSize);
+          const { signalRate, noiseRate } = getScheduleRates(t2State.schedule, t);
+          const { signalRate: nextSig, noiseRate: nextNoise } = getScheduleRates(t2State.schedule, tNext);
+
+          // Simula a imperfeição realista da U-Net:
+          // Quando t é alto ou N é muito pequeno (ex: N=1), a previsão x̂_0 é borrada
+          const blurRadius = Math.max(0, (t * 6.5) + (1 - stepsQualityFactor) * 7.5 * (step === N - 1 ? 0.85 : 1.0));
+          const predX0 = blurTensor(flower.tensor, blurRadius);
+
+          // Se N muito pequeno, adiciona um leve artefato residual no x̂_0
+          if (N <= 5) {
+            const art = (1 - stepsQualityFactor) * 0.25;
+            for (let i = 0; i < predX0.length; i++) {
+              predX0[i] = predX0[i] * (1 - art) + baseNoise[i] * art * 0.6;
+            }
+          }
+
+          // Ruído previsto consistente com a inversão: pred_noise = (x_t - sig * x̂_0) / noise
+          const predNoise = new Float32Array(PIXEL_COUNT * 3);
+          const safeNoise = Math.max(0.05, noiseRate);
+          for (let i = 0; i < predNoise.length; i++) {
+            predNoise[i] = (currentImg[i] - signalRate * predX0[i]) / safeNoise;
+          }
+
+          // Reaplica a fórmula do Slide 2 para t_next
+          const nextImg = new Float32Array(PIXEL_COUNT * 3);
+          if (step === N - 1) {
+            nextImg.set(predX0);
+          } else {
+            const extraNoise = t2State.mode === 'ddpm' ? generateGaussianNoise(5000 + step * 31 + t2State.seedIdx) : null;
+            const sigma = t2State.mode === 'ddpm' ? 0.28 * nextNoise : 0;
+            const detNoiseScale = Math.sqrt(Math.max(0, nextNoise * nextNoise - sigma * sigma));
+            for (let i = 0; i < nextImg.length; i++) {
+              nextImg[i] = nextSig * predX0[i] + detNoiseScale * predNoise[i] + (extraNoise ? sigma * extraNoise[i] : 0);
+            }
+          }
+
+          traj.push({
+            step,
+            t,
+            tNext,
+            signalRate,
+            noiseRate,
+            nextSig,
+            nextNoise,
+            xt: new Float32Array(currentImg),
+            predNoise,
+            predX0,
+            xPrev: nextImg,
+          });
+          currentImg = nextImg;
+        }
+        t2State.trajectory = traj;
+        t2State.currentStep = Math.min(t2State.currentStep, N - 1);
+        renderTab2Filmstrip();
+        renderTab2Step();
+      }
+
+      function renderTab2Filmstrip() {
+        const strip = document.getElementById('t2-filmstrip');
+        strip.innerHTML = '';
+        const N = t2State.trajectory.length;
+        // Seleciona até 12 frames representativos para o filmstrip
+        const indices = [];
+        if (N <= 12) {
+          for (let i = 0; i < N; i++) indices.push(i);
+        } else {
+          for (let k = 0; k < 12; k++) {
+            indices.push(Math.round((k / 11) * (N - 1)));
+          }
+        }
+        indices.forEach((idx) => {
+          const item = t2State.trajectory[idx];
+          const btn = document.createElement('button');
+          btn.className = `t2-frame-btn shrink-0 flex flex-col items-center p-1.5 rounded-xl border transition-all ${
+            idx === t2State.currentStep ? 'bg-amber-500/20 border-amber-500' : 'bg-slate-950 border-slate-800 hover:border-slate-600'
+          }`;
+          btn.dataset.idx = idx;
+          const c = document.createElement('canvas');
+          c.width = 64; c.height = 64;
+          c.className = 'w-14 h-14 rounded-lg canvas-crisp';
+          renderTensorToCanvas(c, item.xPrev, false);
+          const lbl = document.createElement('span');
+          lbl.className = 'text-[10px] font-mono text-slate-400 mt-1';
+          lbl.textContent = `p=${idx + 1}`;
+          btn.appendChild(c);
+          btn.appendChild(lbl);
+          btn.addEventListener('click', () => {
+            stopTab2Anim();
+            t2State.currentStep = idx;
+            renderTab2Step();
+          });
+          strip.appendChild(btn);
+        });
+      }
+
+      function renderTab2Step() {
+        const item = t2State.trajectory[t2State.currentStep];
+        if (!item) return;
+
+        renderTensorToCanvas(document.getElementById('t2-canvas-xt'), item.xt, false);
+        renderTensorToCanvas(document.getElementById('t2-canvas-pred-noise'), item.predNoise, true);
+        renderTensorToCanvas(document.getElementById('t2-canvas-pred-x0'), item.predX0, false);
+        renderTensorToCanvas(document.getElementById('t2-canvas-xprev'), item.xPrev, false);
+
+        document.getElementById('t2-step-counter').textContent = `Passo ${item.step + 1} / ${t2State.steps}`;
+        document.getElementById('t2-s1-t').textContent = `t = ${item.t.toFixed(2)}`;
+        document.getElementById('t2-s1-sig').textContent = item.signalRate.toFixed(3);
+        document.getElementById('t2-s1-noise').textContent = item.noiseRate.toFixed(3);
+        document.getElementById('t2-s3-tnext').textContent = `t_next = ${item.tNext.toFixed(2)}`;
+        document.getElementById('t2-s3-formula').textContent =
+          t2State.mode === 'ddim'
+            ? 'xₜ₋₁ = next_sig · x̂₀ + next_noise · ε̂'
+            : 'xₜ₋₁ = next_sig · x̂₀ + √(n²−σ²)·ε̂ + σ·z';
+
+        // Atualiza destaque no filmstrip
+        document.querySelectorAll('.t2-frame-btn').forEach((b) => {
+          const active = Number(b.dataset.idx) === t2State.currentStep;
+          b.className = `t2-frame-btn shrink-0 flex flex-col items-center p-1.5 rounded-xl border transition-all ${
+            active ? 'bg-amber-500/20 border-amber-500' : 'bg-slate-950 border-slate-800 hover:border-slate-600'
+          }`;
+        });
+
+        // Diagnóstico educativo
+        const qText = document.getElementById('t2-quality-text');
+        if (t2State.steps === 1) {
+          qText.innerHTML = '<strong class="text-rose-400">1 passo (salto único):</strong> A partir de ruído puro, a U-Net não tem pistas suficientes — o rascunho x̂₀ vira apenas um borrão colorido sem pétalas (como na Célula 36).';
+        } else if (t2State.steps <= 5) {
+          qText.innerHTML = `<strong class="text-amber-400">${t2State.steps} passos:</strong> A silhueta básica da flor surge, mas ainda faltam contornos e texturas nítidas.`;
+        } else if (t2State.steps <= 25) {
+          qText.innerHTML = `<strong class="text-emerald-400">${t2State.steps} passos (Ideal no notebook):</strong> Equilíbrio excelente entre nitidez das pétalas e tempo de geração.`;
+        } else {
+          qText.innerHTML = `<strong class="text-cyan-400">${t2State.steps} passos:</strong> Qualidade máxima, mas o tempo de inferência cresce linearmente com ganho visual marginal após 20 passos.`;
+        }
+      }
+
+      function stopTab2Anim() {
+        t2State.playing = false;
+        if (t2State.timer) clearInterval(t2State.timer);
+        document.getElementById('t2-play-icon').textContent = '▶';
+        document.getElementById('t2-play-text').textContent = 'Gerar / Animar';
+      }
+
+      document.getElementById('t2-play-btn').addEventListener('click', () => {
+        if (t2State.playing) {
+          stopTab2Anim();
+          return;
+        }
+        t2State.playing = true;
+        if (t2State.currentStep >= t2State.steps - 1) t2State.currentStep = 0;
+        document.getElementById('t2-play-icon').textContent = '⏸';
+        document.getElementById('t2-play-text').textContent = 'Pausar';
+        const delays = [650, 420, 240, 120, 55];
+        const delay = delays[t2State.speed - 1] || 240;
+        t2State.timer = setInterval(() => {
+          if (t2State.currentStep < t2State.steps - 1) {
+            t2State.currentStep++;
+            renderTab2Step();
+          } else {
+            stopTab2Anim();
+          }
+        }, delay);
+      });
+
+      document.getElementById('t2-reset-btn').addEventListener('click', () => {
+        stopTab2Anim();
+        t2State.currentStep = 0;
+        renderTab2Step();
+      });
+      document.getElementById('t2-prev-btn').addEventListener('click', () => {
+        stopTab2Anim();
+        t2State.currentStep = Math.max(0, t2State.currentStep - 1);
+        renderTab2Step();
+      });
+      document.getElementById('t2-next-btn').addEventListener('click', () => {
+        stopTab2Anim();
+        t2State.currentStep = Math.min(t2State.steps - 1, t2State.currentStep + 1);
+        renderTab2Step();
+      });
+
+      function setTab2Steps(n) {
+        stopTab2Anim();
+        t2State.steps = n;
+        t2State.currentStep = n - 1;
+        document.getElementById('t2-steps-slider').value = n;
+        document.getElementById('t2-steps-label').textContent = `${n} ${n === 1 ? 'passo' : 'passos'}`;
+        document.querySelectorAll('.t2-step-chip').forEach((c) => {
+          const active = Number(c.dataset.steps) === n;
+          c.className = `t2-step-chip px-2 py-0.5 rounded text-[11px] font-mono border ${
+            active ? 'bg-amber-500/20 border-amber-500 text-amber-300 font-bold' : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+          }`;
+        });
+        buildReverseTrajectory();
+      }
+
+      document.getElementById('t2-steps-slider').addEventListener('input', (e) => setTab2Steps(Number(e.target.value)));
+      document.querySelectorAll('.t2-step-chip').forEach((c) => c.addEventListener('click', () => setTab2Steps(Number(c.dataset.steps))));
+
+      document.querySelectorAll('.t2-mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          stopTab2Anim();
+          t2State.mode = btn.dataset.mode;
+          document.querySelectorAll('.t2-mode-btn').forEach((b) => {
+            const active = b.dataset.mode === t2State.mode;
+            b.className = `t2-mode-btn py-2 px-2 rounded-lg text-xs font-semibold border ${
+              active ? 'bg-cyan-500/20 border-cyan-500 text-cyan-300' : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+            }`;
+          });
+          document.getElementById('t2-seed-hint').innerHTML =
+            t2State.mode === 'ddim'
+              ? `No DDIM, a Seed #${t2State.seedIdx + 1} sempre gera a <span class="text-amber-300">${FLOWERS[t2State.seedIdx].name}</span>.`
+              : `No DDPM (σₜ &gt; 0), ruído aleatório extra é injetado em cada passo intermediário.`;
+          buildReverseTrajectory();
+        });
+      });
+
+      document.getElementById('t2-schedule-select').addEventListener('change', (e) => {
+        stopTab2Anim();
+        t2State.schedule = e.target.value;
+        buildReverseTrajectory();
+      });
+
+      function setTab2Seed(idx) {
+        stopTab2Anim();
+        t2State.seedIdx = idx;
+        document.querySelectorAll('.t2-seed-btn').forEach((b) => {
+          const active = Number(b.dataset.seed) === idx;
+          b.className = `t2-seed-btn py-1.5 rounded text-xs font-mono border ${
+            active ? 'bg-amber-500/20 border-amber-500 text-amber-300 font-bold' : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+          }`;
+        });
+        document.getElementById('t2-seed-hint').innerHTML =
+          t2State.mode === 'ddim'
+            ? `No DDIM, a Seed #${idx + 1} sempre gera a <span class="text-amber-300">${FLOWERS[idx].name}</span>.`
+            : `No DDPM (σₜ &gt; 0), ruído aleatório extra é injetado em cada passo intermediário.`;
+        buildReverseTrajectory();
+      }
+      document.querySelectorAll('.t2-seed-btn').forEach((b) => b.addEventListener('click', () => setTab2Seed(Number(b.dataset.seed))));
+      document.getElementById('t2-random-seed').addEventListener('click', () => setTab2Seed((t2State.seedIdx + 1) % FLOWERS.length));
+
+      document.getElementById('t2-speed-slider').addEventListener('input', (e) => {
+        t2State.speed = Number(e.target.value);
+        const labels = ['Lento', 'Moderado', 'Normal', 'Rápido', 'Turbo'];
+        document.getElementById('t2-speed-label').textContent = labels[t2State.speed - 1];
+      });
+
+      // =====================================================================
+      // 7. ABA 3: ARQUITETURA U-NET & SINUSOIDAL EMBEDDING
+      // =====================================================================
+      const UNET_INFO = {
+        input_img: {
+          title: 'Entrada: noisy_images + Concatenate',
+          shape: '64×64×3 → 64×64×64',
+          desc: 'A imagem ruidosa passa por uma Conv2D 1×1 (32 canais) e é concatenada com o mapa espacial do Sinusoidal Embedding (32 canais), formando um tensor 64×64×64.',
+          ops: 'Conv2D(32, 1×1) + Concatenate(axis=-1)',
+          code: 'noisy_images = layers.Input(shape=(64, 64, 3))\nx = layers.Conv2D(32, kernel_size=1)(noisy_images)\nx = layers.Concatenate()([x, noise_embedding])',
+        },
+        sin_embed: {
+          title: 'Sinusoidal Embedding + UpSampling2D',
+          shape: '1×1×1 → 64×64×32',
+          desc: 'Expande o escalar contínuo da variância do ruído em 32 frequências (16 senos + 16 cossenos) e replica espacialmente para 64×64, informando à CNN quanto ruído remover.',
+          ops: 'Lambda(sinusoidal_embedding) → UpSampling2D(64)',
+          code: 'noise_variances = layers.Input(shape=(1, 1, 1))\nnoise_embedding = layers.Lambda(sinusoidal_embedding)(noise_variances)\nnoise_embedding = layers.UpSampling2D(size=64)(noise_embedding)',
+        },
+        down32: {
+          title: 'Encoder: DownBlock(32)',
+          shape: '64×64×64 → 32×32×32',
+          desc: 'Aplica 2 ResidualBlocks (extraindo bordas e texturas locais), guarda as saídas na pilha skips[] para as Skip Connections e reduz a resolução pela metade com AveragePooling2D.',
+          ops: '2× [BatchNorm → Swish → Conv2D(3×3) + Skip] → AvgPool2D(2)',
+          code: 'x = DownBlock(32, block_depth=2)([x, skips])',
+        },
+        down64: {
+          title: 'Encoder: DownBlock(64)',
+          shape: '32×32×32 → 16×16×64',
+          desc: 'Dobra a profundidade de canais para 64 enquanto reduz a resolução espacial para 16×16, capturando estruturas maiores como formato das pétalas.',
+          ops: '2× ResidualBlock(64) → skips.append() → AvgPool2D(2)',
+          code: 'x = DownBlock(64, block_depth=2)([x, skips])',
+        },
+        down96: {
+          title: 'Encoder: DownBlock(96)',
+          shape: '16×16×64 → 8×8×96',
+          desc: 'Amplia para 96 canais e reduz para 8×8, concentrando a informação semântica global da flor antes do gargalo.',
+          ops: '2× ResidualBlock(96) → skips.append() → AvgPool2D(2)',
+          code: 'x = DownBlock(96, block_depth=2)([x, skips])',
+        },
+        bottleneck: {
+          title: 'Gargalo (Bottleneck): 2× ResidualBlock(128)',
+          shape: '8×8×96 → 8×8×128',
+          desc: 'Ponto mais profundo da U-Net. Com 128 canais em resolução 8×8, cada neurônio enxerga o contexto global da imagem. Os atalhos residuais evitam o desaparecimento de gradientes.',
+          ops: '2× ResidualBlock(128) [Conv2D 3×3 + Conv2D 1×1 residual]',
+          code: 'x = ResidualBlock(128)(x)\nx = ResidualBlock(128)(x)',
+        },
+        up96: {
+          title: 'Decoder: UpBlock(96)',
+          shape: '8×8×128 → 16×16×96',
+          desc: 'Dobra a resolução espacial via UpSampling2D(bilinear), concatena com a Skip Connection do DownBlock(96) e refina com 2 ResidualBlocks.',
+          ops: 'UpSampling2D(2) → Concatenate(skips.pop()) → 2× ResidualBlock(96)',
+          code: 'x = UpBlock(96, block_depth=2)([x, skips])',
+        },
+        up64: {
+          title: 'Decoder: UpBlock(64)',
+          shape: '16×16×96 → 32×32×64',
+          desc: 'Restaura para 32×32 combinando o contexto global reconstruído com os detalhes intermediários preservados pelo encoder.',
+          ops: 'UpSampling2D(2) → Concatenate(skips.pop()) → 2× ResidualBlock(64)',
+          code: 'x = UpBlock(64, block_depth=2)([x, skips])',
+        },
+        up32: {
+          title: 'Decoder: UpBlock(32)',
+          shape: '32×32×64 → 64×64×32',
+          desc: 'Retorna à resolução original 64×64, unindo os detalhes finos de alta frequência da entrada via Skip Connection.',
+          ops: 'UpSampling2D(2) → Concatenate(skips.pop()) → 2× ResidualBlock(32)',
+          code: 'x = UpBlock(32, block_depth=2)([x, skips])',
+        },
+        output: {
+          title: 'Saída: pred_noise (ε̂)',
+          shape: '64×64×32 → 64×64×3',
+          desc: 'Uma Conv2D 1×1 inicializada com zeros projeta os 32 canais de volta para 3 canais RGB, produzindo o mapa de ruído previsto com as mesmas dimensões da imagem.',
+          ops: 'Conv2D(3, kernel_size=1, kernel_initializer="zeros")',
+          code: 'x = layers.Conv2D(3, kernel_size=1, kernel_initializer="zeros")(x)\nunet = models.Model([noisy_images, noise_variances], x)',
+        },
+      };
+
+      document.querySelectorAll('.unet-node').forEach((node) => {
+        node.addEventListener('click', () => {
+          document.querySelectorAll('.unet-node').forEach((n) => n.classList.remove('active'));
+          node.classList.add('active');
+          const info = UNET_INFO[node.dataset.node];
+          document.getElementById('unet-insp-title').textContent = info.title;
+          document.getElementById('unet-insp-shape').textContent = info.shape;
+          document.getElementById('unet-insp-desc').textContent = info.desc;
+          document.getElementById('unet-insp-ops').textContent = info.ops;
+          document.getElementById('unet-insp-code').textContent = info.code;
+        });
+      });
+
+      // Cálculo exato do sinusoidal_embedding (Célula 22)
+      const EMBED_DIM = 32;
+      const HALF_DIM = EMBED_DIM / 2;
+      const FREQS = [];
+      for (let i = 0; i < HALF_DIM; i++) {
+        const logF = Math.log(1.0) + (i / (HALF_DIM - 1)) * (Math.log(1000.0) - Math.log(1.0));
+        FREQS.push(Math.exp(logF));
+      }
+
+      function computeSinusoidalEmbedding(x) {
+        const vec = new Float32Array(EMBED_DIM);
+        for (let i = 0; i < HALF_DIM; i++) {
+          const ang = 2.0 * Math.PI * FREQS[i] * x;
+          vec[i] = Math.sin(ang);
+          vec[i + HALF_DIM] = Math.cos(ang);
+        }
+        return vec;
+      }
+
+      // Mapeamento de cor aproximado do cmap="coolwarm" [-1, 1]
+      function coolwarmColor(v) {
+        const t = Math.max(0, Math.min(1, (v + 1) / 2));
+        let r, g, b;
+        if (t < 0.5) {
+          const u = t * 2;
+          r = Math.round(59 + u * (221 - 59));
+          g = Math.round(76 + u * (221 - 76));
+          b = Math.round(192 + u * (221 - 192));
+        } else {
+          const u = (t - 0.5) * 2;
+          r = Math.round(221 + u * (180 - 221));
+          g = Math.round(221 + u * (4 - 221));
+          b = Math.round(221 + u * (38 - 221));
+        }
+        return `rgb(${r},${g},${b})`;
+      }
+
+      let t3NoiseVar = 0.35;
+      document.getElementById('t3-var-slider').addEventListener('input', (e) => {
+        t3NoiseVar = parseFloat(e.target.value);
+        document.getElementById('t3-var-label').textContent = t3NoiseVar.toFixed(2);
+        document.getElementById('t3-bar-x').textContent = t3NoiseVar.toFixed(2);
+        drawSinusoidalVisuals();
+      });
+
+      function drawSinusoidalVisuals() {
+        // 1. Heatmap
+        const hm = document.getElementById('t3-heatmap');
+        const hctx = hm.getContext('2d');
+        const W = hm.width, H = hm.height;
+        const cols = 100;
+        const cw = W / cols;
+        const ch = H / EMBED_DIM;
+        for (let c = 0; c < cols; c++) {
+          const x = c / (cols - 1);
+          const vec = computeSinusoidalEmbedding(x);
+          for (let d = 0; d < EMBED_DIM; d++) {
+            hctx.fillStyle = coolwarmColor(vec[d]);
+            hctx.fillRect(c * cw, H - (d + 1) * ch, Math.ceil(cw), Math.ceil(ch));
+          }
+        }
+        // Cursor vertical no heatmap
+        const cx = t3NoiseVar * W;
+        hctx.strokeStyle = '#fbbf24';
+        hctx.lineWidth = 2.5;
+        hctx.beginPath(); hctx.moveTo(cx, 0); hctx.lineTo(cx, H); hctx.stroke();
+
+        // 2. Gráfico de barras das 32 dimensões
+        const bc = document.getElementById('t3-bars');
+        const bctx = bc.getContext('2d');
+        const bw = bc.width, bh = bc.height;
+        bctx.clearRect(0, 0, bw, bh);
+        const midY = bh / 2;
+        bctx.strokeStyle = '#334155';
+        bctx.lineWidth = 1;
+        bctx.beginPath(); bctx.moveTo(0, midY); bctx.lineTo(bw, midY); bctx.stroke();
+
+        const vec = computeSinusoidalEmbedding(t3NoiseVar);
+        const barW = bw / EMBED_DIM;
+        for (let d = 0; d < EMBED_DIM; d++) {
+          const val = vec[d];
+          const barH = Math.abs(val) * (midY - 12);
+          bctx.fillStyle = d < HALF_DIM ? '#22d3ee' : '#a78bfa';
+          const y = val >= 0 ? midY - barH : midY;
+          bctx.fillRect(d * barW + 2, y, barW - 4, barH);
+        }
+      }
+
+      // =====================================================================
+      // 8. ABA 4: INTERPOLAÇÃO ESFÉRICA & TREINO REAL [B-1]
+      // =====================================================================
+      const t4State = {
+        flowerA: 0,
+        flowerB: 4,
+        mode: 'spherical',
+        t: 0.5,
+        epoch: 200,
+      };
+
+      const selA = document.getElementById('t4-flower-a');
+      const selB = document.getElementById('t4-flower-b');
+      FLOWERS.forEach((f) => {
+        const o1 = document.createElement('option');
+        o1.value = f.id; o1.textContent = f.name;
+        if (f.id === t4State.flowerA) o1.selected = true;
+        selA.appendChild(o1);
+
+        const o2 = document.createElement('option');
+        o2.value = f.id; o2.textContent = f.name;
+        if (f.id === t4State.flowerB) o2.selected = true;
+        selB.appendChild(o2);
+      });
+
+      selA.addEventListener('change', (e) => { t4State.flowerA = Number(e.target.value); updateTab4Interp(); });
+      selB.addEventListener('change', (e) => { t4State.flowerB = Number(e.target.value); updateTab4Interp(); });
+      document.getElementById('t4-t-slider').addEventListener('input', (e) => {
+        t4State.t = parseFloat(e.target.value);
+        updateTab4Interp();
+      });
+
+      document.querySelectorAll('.t4-interp-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          t4State.mode = btn.dataset.interp;
+          document.querySelectorAll('.t4-interp-btn').forEach((b) => {
+            const active = b.dataset.interp === t4State.mode;
+            b.className = `t4-interp-btn px-3.5 py-2 rounded-lg text-xs font-semibold border ${
+              active
+                ? (t4State.mode === 'spherical' ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300' : 'bg-rose-500/20 border-rose-500 text-rose-300')
+                : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+            }`;
+          });
+          updateTab4Interp();
+        });
+      });
+
+      function computeInterpTensors(t) {
+        const fA = FLOWERS[t4State.flowerA].tensor;
+        const fB = FLOWERS[t4State.flowerB].tensor;
+        const nA = generateGaussianNoise(2000 + t4State.flowerA * 53);
+        const nB = generateGaussianNoise(2000 + t4State.flowerB * 53);
+
+        let wA, wB;
+        if (t4State.mode === 'spherical') {
+          wA = Math.sin((t * Math.PI) / 2);
+          wB = Math.cos((t * Math.PI) / 2);
+        } else {
+          wA = t;
+          wB = 1.0 - t;
+        }
+        const variance = wA * wA + wB * wB;
+
+        const noiseComb = new Float32Array(PIXEL_COUNT * 3);
+        const flowerComb = new Float32Array(PIXEL_COUNT * 3);
+        // No modo linear, a queda de variância no meio gera perda de contraste/borrão
+        const contrastFactor = Math.sqrt(variance);
+        for (let i = 0; i < noiseComb.length; i++) {
+          noiseComb[i] = wA * nA[i] + wB * nB[i];
+          const mix = (wA * fA[i] + wB * fB[i]) / (wA + wB || 1);
+          flowerComb[i] = mix * contrastFactor;
+        }
+        const finalFlower = variance < 0.85 ? blurTensor(flowerComb, (1 - variance) * 4) : flowerComb;
+        return { noiseComb, finalFlower, variance };
+      }
+
+      function updateTab4Interp() {
+        document.getElementById('t4-t-label').textContent = `t = ${t4State.t.toFixed(2)}`;
+        document.getElementById('t4-preview-t').textContent = t4State.t.toFixed(2);
+
+        const { noiseComb, finalFlower, variance } = computeInterpTensors(t4State.t);
+        renderTensorToCanvas(document.getElementById('t4-canvas-noise'), noiseComb, true);
+        renderTensorToCanvas(document.getElementById('t4-canvas-flower'), finalFlower, false);
+
+        const varEl = document.getElementById('t4-var-value');
+        const expEl = document.getElementById('t4-var-explain');
+        varEl.textContent = variance.toFixed(3);
+        if (t4State.mode === 'spherical') {
+          varEl.className = 'text-2xl font-mono font-bold text-emerald-400';
+          expEl.className = 'text-[11px] text-emerald-400 mt-0.5';
+          expEl.textContent = 'sin²(πt/2) + cos²(πt/2) = 1.000 (Variância constante!)';
+        } else {
+          varEl.className = 'text-2xl font-mono font-bold text-rose-400';
+          expEl.className = 'text-[11px] text-rose-400 mt-0.5';
+          expEl.textContent = 't² + (1−t)² cai até 0.50 no meio → imagem pálida/borrada!';
+        }
+
+        // Tira de 11 passos (0.0 a 1.0)
+        const strip = document.getElementById('t4-strip');
+        strip.innerHTML = '';
+        for (let k = 0; k <= 10; k++) {
+          const tk = k / 10;
+          const { finalFlower: ff } = computeInterpTensors(tk);
+          const wrap = document.createElement('div');
+          wrap.className = 'flex flex-col items-center';
+          const c = document.createElement('canvas');
+          c.width = 64; c.height = 64;
+          c.className = `w-full aspect-square rounded-lg canvas-crisp border ${
+            Math.abs(tk - t4State.t) < 0.05 ? 'border-amber-400 ring-1 ring-amber-400' : 'border-slate-800'
+          }`;
+          renderTensorToCanvas(c, ff, false);
+          const lbl = document.createElement('span');
+          lbl.className = 'text-[10px] font-mono text-slate-500 mt-1';
+          lbl.textContent = tk.toFixed(1);
+          wrap.appendChild(c);
+          wrap.appendChild(lbl);
+          strip.appendChild(wrap);
+        }
+      }
+
+      // Dados reais de loss do treinamento [B-1] (Célula 33)
+      const REAL_LOSS_DATA = [
+        [1, 0.3187], [2, 0.2264], [3, 0.2141], [4, 0.2079], [5, 0.2025],
+        [6, 0.2001], [7, 0.1982], [8, 0.1955], [9, 0.1948], [10, 0.1933],
+        [12, 0.1892], [15, 0.1870], [20, 0.1826], [25, 0.1823], [30, 0.1808],
+        [40, 0.1807], [51, 0.1776], [60, 0.1789], [71, 0.1764], [81, 0.1748],
+        [91, 0.1744], [103, 0.1722], [113, 0.1729], [126, 0.1722], [133, 0.1727],
+        [143, 0.1724], [151, 0.1723], [162, 0.1717], [173, 0.1726], [183, 0.1730],
+        [191, 0.1713], [193, 0.1732], [200, 0.1720]
+      ];
+
+      function interpolateLoss(epoch) {
+        for (let i = 0; i < REAL_LOSS_DATA.length - 1; i++) {
+          const [e1, l1] = REAL_LOSS_DATA[i];
+          const [e2, l2] = REAL_LOSS_DATA[i + 1];
+          if (epoch >= e1 && epoch <= e2) {
+            const frac = (epoch - e1) / (e2 - e1);
+            return l1 + frac * (l2 - l1);
+          }
+        }
+        return REAL_LOSS_DATA[REAL_LOSS_DATA.length - 1][1];
+      }
+
+      document.getElementById('t4-epoch-slider').addEventListener('input', (e) => {
+        t4State.epoch = Number(e.target.value);
+        updateTab4Epoch();
+      });
+
+      function updateTab4Epoch() {
+        const ep = t4State.epoch;
+        const lossVal = interpolateLoss(ep);
+        document.getElementById('t4-epoch-text').textContent = `Época ${ep} / 200`;
+        document.getElementById('t4-epoch-badge').textContent = `Época ${ep} · n_loss = ${lossVal.toFixed(4)}`;
+
+        // Desenha gráfico da curva real
+        const canvas = document.getElementById('t4-loss-chart');
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width, H = canvas.height;
+        const pad = { l: 44, r: 16, t: 16, b: 26 };
+        const pw = W - pad.l - pad.r;
+        const ph = H - pad.t - pad.b;
+        const minL = 0.16, maxL = 0.33;
+
+        ctx.clearRect(0, 0, W, H);
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1;
+        [0.16, 0.20, 0.25, 0.30, 0.33].forEach((v) => {
+          const y = pad.t + (1 - (v - minL) / (maxL - minL)) * ph;
+          ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+          ctx.fillStyle = '#64748b';
+          ctx.font = '10px JetBrains Mono';
+          ctx.fillText(v.toFixed(2), 4, y + 3);
+        });
+        [1, 50, 100, 150, 200].forEach((e) => {
+          const x = pad.l + ((e - 1) / 199) * pw;
+          ctx.fillStyle = '#64748b';
+          ctx.fillText(`Ep ${e}`, x - 12, H - 6);
+        });
+
+        // Área preenchida
+        ctx.beginPath();
+        REAL_LOSS_DATA.forEach(([e, l], idx) => {
+          const x = pad.l + ((e - 1) / 199) * pw;
+          const y = pad.t + (1 - (l - minL) / (maxL - minL)) * ph;
+          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.lineTo(pad.l + pw, pad.t + ph);
+        ctx.lineTo(pad.l, pad.t + ph);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.10)';
+        ctx.fill();
+
+        // Linha principal
+        ctx.beginPath();
+        REAL_LOSS_DATA.forEach(([e, l], idx) => {
+          const x = pad.l + ((e - 1) / 199) * pw;
+          const y = pad.t + (1 - (l - minL) / (maxL - minL)) * ph;
+          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Marcador da época atual
+        const mx = pad.l + ((ep - 1) / 199) * pw;
+        const my = pad.t + (1 - (lossVal - minL) / (maxL - minL)) * ph;
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(mx, pad.t); ctx.lineTo(mx, pad.t + ph); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath(); ctx.arc(mx, my, 5.5, 0, Math.PI * 2); ctx.fill();
+
+        // Prévia qualitativa da flor gerada pela Rede EMA na época selecionada
+        const flower = FLOWERS[0].tensor;
+        const noise = generateGaussianNoise(999);
+        const progress = Math.min(1, Math.pow(ep / 120, 0.55));
+        const blur = (1 - progress) * 7.5;
+        const noiseAmt = Math.max(0, (1 - Math.min(1, ep / 35)) * 0.65);
+        const blurred = blurTensor(flower, blur);
+        const preview = new Float32Array(PIXEL_COUNT * 3);
+        for (let i = 0; i < preview.length; i++) {
+          preview[i] = blurred[i] * (1 - noiseAmt) + noise[i] * noiseAmt;
+        }
+        renderTensorToCanvas(document.getElementById('t4-epoch-preview'), preview, false);
+
+        const stageEl = document.getElementById('t4-epoch-stage');
+        if (ep <= 5) {
+          stageEl.innerHTML = '<strong class="text-rose-400">Início do treino (Épocas 1–5):</strong> Queda brusca da loss (0.3187 → 0.2025); a rede gera apenas manchas borradas e ruído residual.';
+        } else if (ep <= 25) {
+          stageEl.innerHTML = '<strong class="text-amber-400">Estrutura básica (Épocas 6–25):</strong> Cores dominantes e fundo verde aparecem, mas as pétalas ainda são imprecisas.';
+        } else if (ep <= 90) {
+          stageEl.innerHTML = '<strong class="text-cyan-400">Refinamento de formas (Épocas 26–90):</strong> Silhuetas de flores bem formadas; pequenas quedas na loss já melhoram muito os contornos.';
+        } else {
+          stageEl.innerHTML = '<strong class="text-emerald-400">Convergência fina (Épocas 91–200):</strong> Pétalas nítidas, miolo definido e texturas fiéis ao dataset Oxford 102 Flowers.';
+        }
+      }
+
+      // =====================================================================
+      // 9. INICIALIZAÇÃO GERAL
+      // =====================================================================
+      updateTab1();
+      buildReverseTrajectory();
+      drawSinusoidalVisuals();
+      updateTab4Interp();
+      updateTab4Epoch();
+    })();
+  </script>
+</body>
+</html>
